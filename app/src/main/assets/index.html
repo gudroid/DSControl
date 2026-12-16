@@ -553,7 +553,7 @@ const LIC={
 const WHATS='5599984003657';
 const CONFIG_URL='https://raw.githubusercontent.com/gudroid/dscontrol-config/main/config.json';
 const RC={
-  born(){let b=LS.get('dsc_born',0);if(!b){b=Date.now();LS.set('dsc_born',b)}return b},
+  born(){let b=LS.get('dsc_born',0);if(!b){b=Date.now();LS.set('dsc_born',b)}const f=LS.get('dsc_first',0);return(f&&f<b)?f:b},
   ageDays(){return Math.floor((LIC.now()-this.born())/DAY)},
   paid(){return this.mode()==='paid'},
   freeDays(){const b=this.read().blockDays;return (b===undefined||b===null)?30:b},
@@ -571,7 +571,17 @@ const RC={
       if((j.issue||0)>=(cur.issue||-1))LS.set('dsc_cfg2',Object.assign({mode:'free',blockDays:30,notice:'',noticeId:0,link:'',linkText:'',minVer:'',apkUrl:'',ping:'',issue:0},j));
     }catch(e){}
   },
-  ping(){const cfg=this.read();if(!cfg.ping)return;try{fetch(cfg.ping+(cfg.ping.includes('?')?'&':'?')+'code='+encodeURIComponent(LIC.code)+'&v='+APP_VERSION+'&age='+this.ageDays(),{cache:'no-store',mode:'no-cors'})}catch(e){}}
+  ping(){ // avisa o contador e recebe a data do 1º acesso deste aparelho (anti "reinstalar pra zerar o teste")
+    const cfg=this.read();if(!cfg.ping)return;
+    const cb='__dsp'+Date.now();let done=false;
+    const sc=document.createElement('script');
+    const end=()=>{done=true;try{delete window[cb]}catch(e){window[cb]=undefined}try{sc.remove()}catch(e){}};
+    window[cb]=o=>{if(done)return;end();try{const f=Number(o&&o.first)||0;if(f>0&&f!==LS.get('dsc_first',0)){LS.set('dsc_first',f);try{gateCheck(true);renderAll()}catch(e){}}}catch(e){}};
+    sc.onerror=()=>{if(!done)end()};
+    sc.src=cfg.ping+(cfg.ping.includes('?')?'&':'?')+'code='+encodeURIComponent(LIC.code)+'&v='+APP_VERSION+'&age='+this.ageDays()+'&callback='+cb+'&t='+Date.now();
+    document.head.appendChild(sc);
+    setTimeout(()=>{if(!done)end()},15000);
+  }
 };
 function checkNotice(){
   const cfg=RC.read();if(!cfg.notice||!cfg.noticeId)return;
@@ -623,7 +633,7 @@ migratePl();
 
 /* ===== PROTOCOLO / CONEXÃO / BIBLIOTECA / CAPAS ===== */
 const NATIVE=!!window.AndroidBLE;
-const APP_VERSION='5.1';
+const APP_VERSION='5.2';
 function fmtDate(ms){const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
 function cmpVer(a,b){a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y}return 0}
 const req=(letter,idx)=>{const b=new Uint8Array(8).fill(0x30);b[0]=0x52;b[6]=letter.charCodeAt(0);if(idx!=null){b[2]=(idx>>8)&255;b[3]=idx&255}return b};
