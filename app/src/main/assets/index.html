@@ -623,7 +623,8 @@ migratePl();
 
 /* ===== PROTOCOLO / CONEXÃO / BIBLIOTECA / CAPAS ===== */
 const NATIVE=!!window.AndroidBLE;
-const APP_VERSION='5.0';
+const APP_VERSION='5.1';
+function fmtDate(ms){const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
 function cmpVer(a,b){a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y}return 0}
 const req=(letter,idx)=>{const b=new Uint8Array(8).fill(0x30);b[0]=0x52;b[6]=letter.charCodeAt(0);if(idx!=null){b[2]=(idx>>8)&255;b[3]=idx&255}return b};
 const upd=letter=>{const b=new Uint8Array(16).fill(0x30);b[0]=0x53;b[6]=letter.charCodeAt(0);return b};
@@ -1445,9 +1446,11 @@ function Settings(){
   const sleepLeft=S.sleepAt?Math.max(0,Math.round((S.sleepAt-Date.now())/60000)):0;
   return `<h1 class="title">Ajustes</h1>
   <div class="card"><div class="label"><span>Licença</span><span class="pill ${okpill?'ok':st==='blocked'?'acc':'warn'}">${stName}</span></div>
-    ${trial>0&&st!=='active'?`<p class="note" style="margin-bottom:10px">Teste grátis: faltam <b>${trial} dia(s)</b>.</p>`:''}
+    ${trial>0&&st!=='active'?`<p class="note" style="margin-bottom:10px">Teste grátis: faltam <b>${trial} dia(s)</b>.</p><div class="sw"><span>Teste grátis vence em</span><b>${fmtDate(RC.born()+RC.freeDays()*DAY)}</b></div>`:''}
+    ${!paid&&st!=='active'?`<div class="sw"><span>Uso</span><b>Liberado</b></div>`:''}
     <div class="sw"><span>Código do aparelho</span><b style="letter-spacing:1px">${LIC.codeFmt()}</b></div>
-    ${st==='active'?`<div class="sw"><span>Tempo restante</span><b>${LIC.leftDays()>1?LIC.leftDays()+' dias':LIC.leftHours()+' h'}</b></div>`:''}
+    ${st==='active'?`<div class="sw"><span>Plano vence em</span><b>${fmtDate(LIC.read().exp)}</b></div><div class="sw"><span>Tempo restante</span><b>${LIC.leftDays()>1?LIC.leftDays()+' dias':LIC.leftHours()+' h'}</b></div>`:''}
+    ${st==='expired'&&trial<=0&&paid?`<div class="sw"><span>Venceu em</span><b>${fmtDate(LIC.read().exp)}</b></div>`:''}
     <div style="margin-top:12px"><button class="bigbtn" data-do="activate">${ic('key')} ${st==='active'?'Renovar / adicionar chave':'Ativar com chave'}</button></div>
     <div class="plans">${planBtns()}</div>
     <p class="note" style="margin-top:10px">Toque no plano para pedir no WhatsApp. PIX <b>(99) 98400-3657</b>.</p>
@@ -1489,7 +1492,8 @@ function Settings(){
       <a class="soc wa" href="https://wa.me/${WHATS}" target="_blank"><span class="orb">${ic('wa')}</span><small>WhatsApp</small></a>
     </div>
   </div>
-  <div class="card"><div class="label">Sobre</div><p class="note">DS Control v${APP_VERSION} • by @guucds<br>Stetsom DS Player (HL 400.4, HL 800.4, CL 800.4, CL 400.4 24V, BOB 400.4 AC, PROC 400.4).</p></div>`;
+  <div class="card"><div class="label">Sobre</div><p class="note">DS Control v${APP_VERSION} • by @guucds<br>Stetsom DS Player (HL 400.4, HL 800.4, CL 800.4, CL 400.4 24V, BOB 400.4 AC, PROC 400.4).</p>
+    <button class="btn2" data-do="checkupd" style="width:100%;margin-top:10px">${ic('dn')} Verificar atualização</button></div>`;
 }
 
 /* ================= LICENÇA: banner + tela ================= */
@@ -1664,6 +1668,22 @@ function doAction(a){
     eqcopy(){const st=eqState(S.eqCh);EQCH.forEach(([c])=>{S.eq[c]={preset:st.preset,bands:[...st.bands]};sendEq(c)});toast('Aplicado em todos os canais');save.eq()},
     pass:askPassword,
     diag(){sheet(`<h3>Diagnóstico</h3><p>Mande um print disso se algo não funcionar</p><pre class="diag">${esc(BLE.log.slice(-150).join('\n')||'Nada ainda.')}</pre>`)},
+    async checkupd(){
+      sheet(`<h3>Verificando…</h3><p>Procurando versão nova.</p>`);
+      let rel=null,err='';
+      try{const r=await fetch('https://api.github.com/repos/gudroid/DSControl/releases/latest',{cache:'no-store'});if(!r.ok)throw new Error(r.status);rel=await r.json()}catch(e){err=String(e.message||e)}
+      const okb=()=>{const b=document.querySelector('#updok');if(b)b.onclick=closeSheet};
+      if(!rel||!rel.tag_name){sheet(`<h3>Sem conexão</h3><p>Não deu pra verificar agora. Confira a internet e tente de novo.</p><button class="bigbtn" id="updok">OK</button>`);okb();return}
+      const nova=String(rel.tag_name).replace(/^v/i,'');
+      const asset=(rel.assets||[]).find(a=>/\.apk$/i.test(a.name));
+      const url=asset?asset.browser_download_url:(rel.html_url||'');
+      if(cmpVer(APP_VERSION,nova)<0){
+        sheet(`<h3>Atualização disponível</h3><p>Você está na versão <b>${esc(APP_VERSION)}</b> e a nova é a <b>${esc(nova)}</b>.</p><button class="bigbtn" id="updgo">${ic('dn')} Baixar e instalar</button><p class="note" style="text-align:center;margin-top:10px">Depois de baixar, toque no arquivo para instalar por cima. Suas músicas e playlists continuam.</p>`);
+        const b=document.querySelector('#updgo');if(b)b.onclick=()=>openExt(url);
+      }else{
+        sheet(`<h3>Você está atualizado ✔</h3><p>Versão <b>${esc(APP_VERSION)}</b> é a mais nova.</p><button class="bigbtn" id="updok">OK</button>`);okb();
+      }
+    },
     copydiag(){copyText('DS Control v'+APP_VERSION+'\n'+BLE.log.join('\n')).then(ok=>toast(ok?'Copiado':'Não deu pra copiar'))}
   };
   A[a]&&A[a]();
