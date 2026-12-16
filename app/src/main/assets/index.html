@@ -149,6 +149,8 @@ nav#tabs button.on svg{color:var(--acc);transform:translateY(-1px) scale(1.06)}
 .search{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:0 13px}
 .search svg{width:18px;height:18px;color:var(--dim)}
 .search input{flex:1;min-width:0;width:100%;background:none;border:0;outline:none;padding:13px 0;font-size:15px}
+.search .qx{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surf2);color:var(--sub)}.search .qx svg{width:14px;height:14px}
+.sheetbg.top{z-index:95}
 .ib{width:46px;height:46px;border-radius:14px;background:var(--surf);border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--sub);transition:transform .12s}
 .ib:active{transform:scale(.92)}.ib svg{width:20px;height:20px}
 .crumbs{display:flex;align-items:center;gap:6px;margin-bottom:8px;overflow-x:auto;white-space:nowrap}
@@ -311,7 +313,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .artgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .artgrid button{aspect-ratio:1;border-radius:13px;overflow:hidden;background:var(--surf)}
 .artgrid img{width:100%;height:100%;object-fit:cover}
-.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 90px);transform:translateX(-50%);background:#fff;color:#111;padding:12px 18px;border-radius:14px;font-size:13px;font-weight:750;z-index:80;box-shadow:0 10px 30px #000a;max-width:90vw;text-align:center;animation:up .22s var(--ease)}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 90px);transform:translateX(-50%);background:#fff;color:#111;padding:12px 18px;border-radius:14px;font-size:13px;font-weight:750;box-shadow:0 10px 30px #000a;max-width:90vw;text-align:center;animation:up .22s var(--ease);z-index:100}
 pre.diag{white-space:pre-wrap;font-size:11px;background:#050507;padding:13px;border-radius:12px;color:#c9c9d4;max-height:52vh;overflow:auto;font-family:ui-monospace,monospace}
 
 /* ===== GATE / LICENÇA ===== */
@@ -435,18 +437,34 @@ const I={
  fullexit:'<path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4"/>',
  insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>',
  wa:'<path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M8.5 8.5c0 4 3 7 7 7 .6 0 1-.5 1-1l-.2-1.3-2-.7-1 1a6 6 0 0 1-2.8-2.8l1-1-.7-2L9.5 7.5c-.5 0-1 .4-1 1z"/>',
- pix:'<path d="M12 3 4 11a1.4 1.4 0 0 0 0 2l8 8 8-8a1.4 1.4 0 0 0 0-2z"/>'
+ pix:'<path d="M12 3 4 11a1.4 1.4 0 0 0 0 2l8 8 8-8a1.4 1.4 0 0 0 0-2z"/>',
+ list:'<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.3" fill="currentColor" stroke="none"/>',
+ backup:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+ restore:'<path d="M12 21V9M7 14l5-5 5 5"/><path d="M4 8V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/>'
 };
 const ic=(n,ex='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${ex}>${I[n]||''}</svg>`;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const hex=v=>Array.from(v).map(b=>b.toString(16).padStart(2,'0')).join(' ');
+// "forro" acha "FORRÓ": tira acentos e deixa minúsculo
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const shuffleArr=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// abre WhatsApp/Instagram/links fora do app (no app usa o Android, no navegador abre aba nova)
+function openExt(u){try{if(window.AndroidBLE&&window.AndroidBLE.openUrl){window.AndroidBLE.openUrl(u);return}}catch(e){}window.open(u,'_blank')}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';if(/^(https?:|mailto:|tel:|whatsapp:)/i.test(h)){e.preventDefault();openExt(h)}},true);
+// copiar: no app usa a área de transferência do Android (o navigator.clipboard falha no WebView)
+async function copyText(t){
+  try{if(window.AndroidBLE&&window.AndroidBLE.copy){window.AndroidBLE.copy(String(t));return true}}catch(e){}
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  try{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}
+}
 $('#logo').innerHTML=ic('music');
 
 
 /* ===== ARMAZENAMENTO ===== */
-const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let DEMO=false;
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{if(DEMO&&/^dsp_/.test(k))return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // capas ficam no IndexedDB (cabe muito mais que o localStorage)
 const IDB={db:null,mem:{},
   open(){return new Promise(r=>{try{const q=indexedDB.open('dscontrol',1);q.onupgradeneeded=()=>q.result.createObjectStore('covers');q.onsuccess=()=>{this.db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})},
@@ -536,7 +554,8 @@ const WHATS='5599984003657';
 const CONFIG_URL='https://raw.githubusercontent.com/gudroid/dscontrol-config/main/config.json';
 const RC={
   born(){let b=LS.get('dsc_born',0);if(!b){b=Date.now();LS.set('dsc_born',b)}return b},
-  ageDays(){return Math.floor((Date.now()-this.born())/DAY)},
+  ageDays(){return Math.floor((LIC.now()-this.born())/DAY)},
+  paid(){return this.mode()==='paid'},
   freeDays(){const b=this.read().blockDays;return (b===undefined||b===null)?30:b},
   trialLeft(){return Math.max(0,this.freeDays()-this.ageDays())},
   read(){return LS.get('dsc_cfg2',{mode:'paid',blockDays:30,notice:'',noticeId:0,link:'',linkText:'',minVer:'',apkUrl:'',ping:'',issue:-1})},
@@ -558,7 +577,7 @@ function checkNotice(){
   const cfg=RC.read();if(!cfg.notice||!cfg.noticeId)return;
   if((LS.get('dsc_noticeSeen',0)||0)>=cfg.noticeId)return;
   const linkBtn=cfg.link?`<a class="bigbtn" href="${esc(cfg.link)}" target="_blank" style="text-decoration:none;margin-bottom:10px">${ic('insta')} ${esc(cfg.linkText||'Abrir')}</a>`:'';
-  const d=sheet(`<h3>Aviso do @guucds</h3><p style="white-space:pre-wrap">${esc(cfg.notice)}</p>${linkBtn}<button class="bigbtn" id="noticeok" style="${cfg.link?'background:var(--surf2);border:1px solid var(--line);box-shadow:none':''}">${ic('check')} Entendi</button>`);
+  const d=sheet(`<h3>Aviso do @guucds</h3><p style="white-space:pre-wrap">${esc(cfg.notice)}</p>${linkBtn}<button class="bigbtn" id="noticeok" style="${cfg.link?'background:var(--surf2);border:1px solid var(--line);box-shadow:none':''}">${ic('check')} Entendi</button>`,true);
   d.querySelector('#noticeok').onclick=()=>{LS.set('dsc_noticeSeen',cfg.noticeId);closeSheet()};
 }
 
@@ -580,17 +599,31 @@ const S={
   nav:{path:[],scroll:{}},
   view:LS.get('dsp_view','grid'),sort:LS.get('dsp_sort','az'),q:'',
   openPl:null,libTab:'playlists',scan:null,sleepAt:null,
-  sens:LS.get('dsp_sens',{g0:100,g1:100,link:false}),autoconn:LS.get('dsp_autoconn',0),autopower:LS.get('dsp_autopower',0),audiopass:LS.get('dsp_audiopass',0),full:false
+  sens:LS.get('dsp_sens',{g0:100,g1:100,link:false}),autoconn:LS.get('dsp_autoconn',0),autopower:LS.get('dsp_autopower',0),audiopass:LS.get('dsp_audiopass',0),full:false,
+  reconn:false,scanHold:false
 };
+// recarrega o que está salvo (sair da demonstração / restaurar backup)
+function reloadSaved(){Object.assign(S,{power:LS.get('dsp_power',true),volume:LS.get('dsp_vol',20),source:LS.get('dsp_src','1'),pmode:LS.get('dsp_pmode',1),
+  lib:LS.get('dsp_lib3',null),parent:LS.get('dsp_parent',{}),playlists:LS.get('dsp_pl',[]),favs:LS.get('dsp_favs',[]),recent:LS.get('dsp_recent',[]),
+  eq:LS.get('dsp_eq',{}),gain:LS.get('dsp_gain',{}),phase:LS.get('dsp_phase',{}),delay:LS.get('dsp_delay',{}),xo:LS.get('dsp_xo',{}),
+  view:LS.get('dsp_view','grid'),sort:LS.get('dsp_sort','az'),sens:LS.get('dsp_sens',{g0:100,g1:100,link:false}),
+  autoconn:LS.get('dsp_autoconn',0),autopower:LS.get('dsp_autopower',0),audiopass:LS.get('dsp_audiopass',0)})}
 
 
-const save={lib:()=>LS.set('dsp_lib3',S.lib),pl:()=>LS.set('dsp_pl',S.playlists),favs:()=>LS.set('dsp_favs',S.favs),parent:()=>LS.set('dsp_parent',S.parent),eq:()=>LS.set('dsp_eq',S.eq)};
+let LIBVER=0,PARVER=0;const bumpLib=()=>{LIBVER++};
+const save={lib:()=>LS.set('dsp_lib3',S.lib),pl:()=>LS.set('dsp_pl',S.playlists),favs:()=>LS.set('dsp_favs',S.favs),parent:()=>{PARVER++;LS.set('dsp_parent',S.parent)},eq:()=>LS.set('dsp_eq',S.eq)};
 const tkey=t=>t.folder+'|'+t.name;
-(function migrate(){let ch=false;(S.playlists||[]).forEach(p=>{if(!Array.isArray(p.items)){p.items=[];ch=true}p.items=p.items.map(k=>{if(typeof k==='string')return k;ch=true;const t=S.lib?.tracks?.find(x=>x.i===k);return t?tkey(t):'#'+k});if(!p.id){p.id='p'+Math.random().toString(36).slice(2);ch=true}if(!p.name){p.name='Playlist';ch=true}});if(ch)LS.set('dsp_pl',S.playlists)})();
+// procura música por número/chave em mapa (antes varria a lista inteira a cada busca)
+const IX={v:'',lib:null,byI:new Map(),byK:new Map()};
+function ix(){const L=S.lib,v=LIBVER+'|'+(L?.tracks?.length||0)+'|'+(L?.next??'');
+  if(IX.v!==v||IX.lib!==L){IX.v=v;IX.lib=L;IX.byI=new Map();IX.byK=new Map();(L?.tracks||[]).forEach(t=>{if(!IX.byI.has(t.i))IX.byI.set(t.i,t);const k=tkey(t);if(!IX.byK.has(k))IX.byK.set(k,t)})}
+  return IX}
+function migratePl(){let ch=false;(S.playlists||[]).forEach(p=>{if(!Array.isArray(p.items)){p.items=[];ch=true}p.items=p.items.map(k=>{if(typeof k==='string')return k;ch=true;const t=S.lib?.tracks?.find(x=>x.i===k);return t?tkey(t):'#'+k});if(!p.id){p.id='p'+Math.random().toString(36).slice(2);ch=true}if(!p.name){p.name='Playlist';ch=true}});if(ch)LS.set('dsp_pl',S.playlists)}
+migratePl();
 
 /* ===== PROTOCOLO / CONEXÃO / BIBLIOTECA / CAPAS ===== */
 const NATIVE=!!window.AndroidBLE;
-const APP_VERSION='4.9';
+const APP_VERSION='5.0';
 function cmpVer(a,b){a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y}return 0}
 const req=(letter,idx)=>{const b=new Uint8Array(8).fill(0x30);b[0]=0x52;b[6]=letter.charCodeAt(0);if(idx!=null){b[2]=(idx>>8)&255;b[3]=idx&255}return b};
 const upd=letter=>{const b=new Uint8Array(16).fill(0x30);b[0]=0x53;b[6]=letter.charCodeAt(0);return b};
@@ -641,6 +674,23 @@ function send(bytes,label){
     await sleep(120);
   });
 }
+// ajustes de arrastar (volume, EQ, ganho…): no máximo 1 na fila por ajuste e sempre com o valor mais novo.
+// Antes só mandava quando você PARAVA de mexer; agora o som muda enquanto arrasta.
+function sendLatest(key,build,label){
+  if(S.mode!=='ble')return Promise.resolve();
+  BLE.pend=BLE.pend||{};
+  if(BLE.pend[key])return BLE.pend[key];
+  const p=enqueue(async()=>{
+    const ok=await waitReady(2500);
+    delete BLE.pend[key];
+    if(S.mode!=='ble')return;
+    const bytes=build();
+    dlog('→ '+(label||key)+' '+hex(bytes)+(ok?'':' (sem sinal livre)'));
+    rawWrite(bytes);BLE.lastCmdAt=Date.now();
+    await sleep(120);
+  });
+  BLE.pend[key]=p;return p;
+}
 // perguntas (R): resposta 'A'+letra
 function ask(letter,idx,timeout=700,tries=2){
   if(S.mode!=='ble')return Promise.reject('off');
@@ -654,18 +704,36 @@ function ask(letter,idx,timeout=700,tries=2){
     throw 'sem resposta';
   });
 }
-const txt=(v,from=2)=>{let s='';for(let i=from;i<v.length;i++){if(v[i]===0)break;s+=String.fromCharCode(v[i])}return s.replace(/\s+$/,'').trim()};
+// nomes do pendrive: aceita UTF-8 (FORRÓ) e o formato antigo de 1 byte por letra
+const U8D=(()=>{try{return new TextDecoder('utf-8',{fatal:true})}catch(e){return null}})();
+const latin=b=>{let s='';for(const c of b)s+=String.fromCharCode(c);return s};
+const decName=b=>{if(U8D&&b.some(c=>c>127)){try{return U8D.decode(b)}catch(e){}}return latin(b)};
+const txt=(v,from=2)=>{let e=from;while(e<v.length&&v[e]!==0)e++;return decName(Uint8Array.from(v.slice(from,e))).replace(/\s+$/,'').trim()};
+// conserta nomes salvos com acento "quebrado" (FORRÃ“ -> FORRÓ); nome normal não muda
+const fixMoji=s=>{if(typeof s!=='string'||!U8D||!/[\u0080-\u00FF]/.test(s))return s;for(const c of s)if(c.charCodeAt(0)>255)return s;try{return U8D.decode(Uint8Array.from(s,c=>c.charCodeAt(0)))}catch(e){return s}};
+function fixOldNames(){
+  let ch=false;const f=x=>{const n=fixMoji(x);if(n!==x)ch=true;return n};
+  (S.lib?.tracks||[]).forEach(t=>{t.name=f(t.name);t.folder=f(t.folder)});
+  const np={};Object.entries(S.parent||{}).forEach(([k,v])=>{np[f(k)]=f(v)});
+  (S.playlists||[]).forEach(p=>{p.items=(p.items||[]).map(f)});
+  S.favs=(S.favs||[]).map(f);S.recent=(S.recent||[]).map(f);
+  Object.keys(IDB.mem).forEach(k=>{const n=f(k);if(n!==k&&IDB.mem[k]&&!IDB.mem[n])IDB.set(n,IDB.mem[k])});
+  if(ch){S.parent=np;save.lib();save.pl();save.favs();save.parent();LS.set('dsp_recent',S.recent);bumpLib();dlog('nomes com acento corrigidos')}
+}
 
 /* ---------- conexão (Android nativo) ---------- */
 window.__ble={
   onLog:m=>dlog(m),
   onError:m=>{dlog('ERRO: '+m);toast(m)},
   onData:h=>{if(!h)return;handleData(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))))},
-  onConnected:async name=>{BLE.dev={name};BLE.fails=0;BLE.pz=0;S.mode='ble';if(S._passSheet&&$('#sheetbg')){closeSheet()}S._passSheet=false;setConn();renderAll();toast('Conectado: '+(name||'DS Player'));await afterConnect()},
-  onDisconnected:()=>{dlog('DESCONECTOU');if(S.scan)S.scan.paused=true;if(S.mode==='ble'){S.mode='off';setConn();renderAll()}},
+  onConnected:async name=>{exitDemo();S.reconn=false;BLE.dev={name};BLE.fails=0;BLE.pz=0;S.mode='ble';if(S._passSheet&&$('#sheetbg')){closeSheet()}S._passSheet=false;setConn();renderAll();toast('Conectado: '+(name||'DS Player'));await afterConnect()},
+  onDisconnected:()=>{dlog('DESCONECTOU');BLE.pend={};if(S.scan)S.scan.paused=true;if(S.mode==='ble'){S.mode='off';setConn();renderAll()}},
+  onReconnecting:sec=>{if(S.mode==='off'){S.reconn=true;setConn()}},
+  onSaved:r=>toast(r==='ok'?'Backup salvo':r==='cancelado'?'Backup cancelado':'Não deu para salvar o backup'),
   onBack:()=>{
     if($('#sheetbg')){closeSheet();return true}
     if(S.player){closePlayer();return true}
+    if(S.tab==='folders'&&S.q){S.q='';render();return true}
     if(S.tab==='folders'&&S.nav.path.length){goUp();return true}
     if(S.tab==='library'&&S.openPl){S.openPl=null;render();return true}
     if(S.tab!=='home'){go('home');return true}
@@ -674,6 +742,7 @@ window.__ble={
   onImage:dataUrl=>{if(pickCb)pickCb(dataUrl);pickCb=null}
 };
 function connect(){
+  exitDemo();
   if(NATIVE){BLE.log=[];window.AndroidBLE.connect();return}
   sheet(`<h3>Use o app Android</h3><p>O DS Player só responde pelo app instalado (DS Control). No navegador você pode ver o visual no modo demonstração.</p><button class="bigbtn" data-x="demo">${ic('play')} Ver demonstração</button>`);
   $('#sheetbg [data-x=demo]').onclick=()=>{closeSheet();startDemo()};
@@ -742,7 +811,7 @@ async function pollStatus(force,quiet){
     S.status={index:u16(2),total:u16(4),dir:u16(6),dirs:u16(8),pmode:v[10]};
     if(prev!==S.status.index&&prev!==-1&&!quiet)onTrackChanged(prev,S.status.index);
     if(prev!==S.status.index){S.playing=true;renderLive()}
-    if(S.status.total){try{startScanIfNeeded()}catch(e){}}
+    if(S.status.total&&S.source==='1'){try{startScanIfNeeded()}catch(e){}}
   }catch(e){BLE.fails++;if(BLE.fails===6)dlog('status: sem resposta, tentando de novo em segundos')}
   finally{BLE.polling=false}
 }
@@ -775,8 +844,9 @@ function act(a){
   if(a==='toggle')a=S.playing?'pause':'play';
   if(a==='play')S.playing=true;
   if(a==='pause')S.playing=false;
-  if(a==='next'){ if(S.upnext.length)return playIndex(S.upnext.shift(),'fila'); if(S.queue)return queueStep(1); }
-  if(a==='prev'&&S.queue)return queueStep(-1);
+  const usb=S.source==='1';
+  if(a==='next'&&usb){ if(S.upnext.length)return playIndex(S.upnext.shift(),'fila'); if(S.queue)return queueStep(1); }
+  if(a==='prev'&&usb&&S.queue)return queueStep(-1);
   if(['next','prev','fnext','fprev'].includes(a))S.playing=true;
   S.expect={at:Date.now()};
   if(S.mode==='demo')demoAct(a);else send(ASCII(CMD[a]),a);
@@ -792,6 +862,8 @@ async function waitIndex(i,ms){
 }
 let lastPlay={i:-1,at:0};
 async function playIndex(i,why){
+  if(i==null)return;
+  if(why==='auto'&&S.status.index===i){S.expect={at:Date.now(),index:i};S.playing=true;addRecent(i);renderLive();return}
   if(lastPlay.i===i&&Date.now()-lastPlay.at<1500)return; // evita toque duplo mandar 2x
   lastPlay={i,at:Date.now()};
   S.playing=true;S.expect={at:Date.now()+20000,index:i};S.time=null;
@@ -830,17 +902,18 @@ async function playIndex(i,why){
   }finally{S.expect={at:Date.now(),index:i}}
   function done(){dlog('ok: tocando #'+i);S.expect={at:Date.now(),index:i};renderLive()}
 }
-let volT;
 function setVolume(v){
   S.volume=v;LS.set('dsp_vol',v);
-  clearTimeout(volT);volT=setTimeout(()=>{const b=upd('1');b[4]=S.volume;send(b,'volume')},250);
+  sendLatest('vol',()=>{const b=upd('1');b[4]=S.volume;return b},'volume '+v);
 }
-function setSource(code){S.source=code;LS.set('dsp_src',code);const b=upd('2');b[4]=code.charCodeAt(0);send(b,'fonte');renderAll();toast('Fonte: '+SOURCES.find(s=>s[0]===code)[1]);if(code==='1'&&S.mode==='ble'){toast('Lendo o pendrive…');setTimeout(async()=>{BLE.fails=0;await pollStatus(true);startScanIfNeeded();renderAll()},900)}}
+function setSource(code){S.source=code;LS.set('dsp_src',code);const b=upd('2');b[4]=code.charCodeAt(0);send(b,'fonte');renderAll();const usbOn=code==='1'&&S.mode==='ble';toast('Fonte: '+SOURCES.find(s=>s[0]===code)[1]+(usbOn?' • lendo o pendrive…':''));if(usbOn){setTimeout(async()=>{BLE.fails=0;await pollStatus(true);startScanIfNeeded();renderAll()},900)}}
 function setPMode(m){S.pmode=m;LS.set('dsp_pmode',m);const b=upd('5');b[5]=m;send(b,'modo');renderAll()}
 function setPower(on){S.power=on;LS.set('dsp_power',on);const b=upd('P');b[2]=on?1:0;send(b,on?'ligar':'desligar');if(!on)S.playing=false;renderAll();toast(on?'Ligando o aparelho':'Desligando o aparelho')}
-let sensT={};
-function setSens(g,val){S.sens=S.sens||{g0:100,g1:100};S.sens['g'+g]=val;if(S.sens.link)S.sens['g'+(g?0:1)]=val;LS.set('dsp_sens',S.sens);clearTimeout(sensT[g]);sensT[g]=setTimeout(()=>{const s1=(gr,v)=>{const b=upd('4');b[4]=gr;b[5]=v;send(b,'sensibilidade '+(gr?'CH3/CH4':'CH1/CH2'))};s1(g,val);if(S.sens.link)s1(g?0:1,val)},250)}
-function sendName(name){name=(name||'').toUpperCase().slice(0,10).padEnd(10,' ');const b=upd('a');const pos=[1,2,3,4,5,7,8,9,10,11];for(let i=0;i<10;i++)b[pos[i]]=name.charCodeAt(i);send(b,'nome');toast('Nome enviado')}
+function setSens(g,val){S.sens=S.sens||{g0:100,g1:100};S.sens['g'+g]=val;if(S.sens.link)S.sens['g'+(g?0:1)]=val;LS.set('dsp_sens',S.sens);
+  const s1=gr=>sendLatest('sens'+gr,()=>{const b=upd('4');b[4]=gr;b[5]=S.sens['g'+gr];return b},'sensibilidade '+(gr?'CH3/CH4':'CH1/CH2'));
+  s1(g);if(S.sens.link)s1(g?0:1)}
+// nome do aparelho: tira acentos (o aparelho só entende letras simples; "SOM DO JOÃO" virava lixo)
+function sendName(name){name=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?').toUpperCase().slice(0,10).padEnd(10,' ');const b=upd('a');const pos=[1,2,3,4,5,7,8,9,10,11];for(let i=0;i<10;i++)b[pos[i]]=name.charCodeAt(i);send(b,'nome');toast('Nome enviado')}
 function setAutoPower(on){S.autopower=on?1:0;LS.set('dsp_autopower',S.autopower);const b=upd('i');b[4]=on?1:0;send(b,'ligar ao energizar')}
 function setAudioPass(on){S.audiopass=on?1:0;LS.set('dsp_audiopass',S.audiopass);const b=upd('g');b[2]=on?1:0;send(b,'senha de áudio')}
 function delDevices(){send(ASCII('C0000450'),'excluir pareados');toast('Aparelhos pareados excluídos')}
@@ -852,20 +925,26 @@ function onTrackChanged(prev,cur){
   const ours=S.expect&&(Date.now()-S.expect.at<5000||S.expect.index===cur);
   if(ours)return;
   // o aparelho trocou sozinho (música acabou): a fila manda
-  if(S.upnext.length){playIndex(S.upnext.shift(),'fila');toast('Tocando a próxima da fila');return}
-  if(S.queue){queueStep(1)}
+  if(S.source!=='1')return;
+  if(S.upnext.length){const n=S.upnext.shift();if(n!==cur)toast('Tocando a próxima da fila');playIndex(n,'auto');return}
+  if(S.queue){queueStep(1,'auto')}
 }
 function addRecent(i){const t=trackByIndex(i);if(!t)return;const k=tkey(t);S.recent=[k,...S.recent.filter(x=>x!==k)].slice(0,30);LS.set('dsp_recent',S.recent)}
 function startPlaylist(id,shuffle,startPos=0){
   const pl=S.playlists.find(p=>p.id===id);if(!pl||!pl.items.length)return toast('Playlist vazia');
-  let order=pl.items.map(k=>trackByKey(k)).filter(Boolean).map(t=>t.i);
-  if(!order.length)return toast('As músicas dessa playlist não estão neste pendrive');
-  if(shuffle){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}startPos=0}
+  // antes: a posição tocada era da lista completa, mas a ordem pulava as que faltam -> tocava a música errada
+  const pairs=pl.items.map((k,n)=>{const t=trackByKey(k);return t?{i:t.i,n}:null}).filter(Boolean);
+  if(!pairs.length)return toast('As músicas dessa playlist não estão neste pendrive');
+  if(!shuffle&&!pairs.some(p=>p.n===startPos))return toast('Essa música não está neste pendrive');
+  let order=pairs.map(p=>p.i);
+  if(shuffle){shuffleArr(order);startPos=0}else startPos=Math.max(0,pairs.findIndex(p=>p.n===startPos));
   S.queue={plId:id,pos:startPos,order};
   if(S.pmode!==1)setPMode(1);
   playIndex(order[startPos]);toast('Playlist: '+pl.name);renderAll();
 }
-function queueStep(d){const q=S.queue;if(!q)return;q.pos=(q.pos+d+q.order.length)%q.order.length;playIndex(q.order[q.pos])}
+function queueStep(d,why){const q=S.queue;if(!q||!q.order.length)return;q.pos=(q.pos+d+q.order.length)%q.order.length;playIndex(q.order[q.pos],why)}
+// tocar uma lista de músicas (pasta, favoritas), em ordem ou embaralhada
+function playTracks(ts,shuffle,msg){ts=[...ts];if(!ts.length)return toast('Nenhuma música');if(shuffle)shuffleArr(ts);S.queue=null;S.upnext=ts.slice(1).map(t=>t.i);playIndex(ts[0].i);if(msg)toast(msg+(shuffle?' (aleatório)':''))}
 function playNext(idxs,end){ // tocar a seguir / adicionar ao fim da fila
   idxs=idxs.filter(i=>i!=null);
   if(end)S.upnext.push(...idxs);else S.upnext.unshift(...idxs);
@@ -873,8 +952,8 @@ function playNext(idxs,end){ // tocar a seguir / adicionar ao fim da fila
 }
 
 /* ================= BIBLIOTECA ================= */
-function trackByIndex(i){return S.lib?.tracks.find(t=>t.i===i)}
-function trackByKey(k){if(typeof k==='number')return trackByIndex(k);if(/^#\d+$/.test(k))return trackByIndex(+k.slice(1));return S.lib?.tracks.find(t=>tkey(t)===k)}
+function trackByIndex(i){return ix().byI.get(i)}
+function trackByKey(k){if(k==null)return undefined;if(typeof k==='number')return trackByIndex(k);if(/^#\d+$/.test(k))return trackByIndex(+k.slice(1));return ix().byK.get(k)}
 function folderPath(f){ // caminho virtual: segue a organização que você fez
   if(!f)return [];
   const parts=f.split(/[\\/]+/).filter(Boolean);
@@ -882,11 +961,15 @@ function folderPath(f){ // caminho virtual: segue a organização que você fez
   while(S.parent[top]&&!seen.has(top)){seen.add(top);chain.unshift(S.parent[top]);top=S.parent[top]}
   return [...chain,...parts];
 }
+const TREE={v:'',lib:null,t:null};
 function buildTree(){
+  const v=LIBVER+'|'+PARVER+'|'+(S.lib?.tracks?.length||0)+'|'+(S.lib?.next??'');
+  if(TREE.t&&TREE.v===v&&TREE.lib===S.lib)return TREE.t;
   const root={name:'Pendrive',key:'',folders:{},tracks:[]};
   const ensure=path=>{let n=root;path.forEach((p,k)=>{n.folders[p]=n.folders[p]||{name:p,key:path.slice(0,k+1).join('/'),folders:{},tracks:[]};n=n.folders[p]});return n};
   Object.entries(S.parent).forEach(([c])=>ensure(folderPath(c)));
   (S.lib?.tracks||[]).forEach(t=>ensure(folderPath(t.folder)).tracks.push(t));
+  TREE.v=v;TREE.lib=S.lib;TREE.t=root;
   return root;
 }
 const countDeep=n=>n.tracks.length+Object.values(n.folders).reduce((a,f)=>a+countDeep(f),0);
@@ -906,17 +989,20 @@ const allFolderNames=()=>[...new Set([...(S.lib?.tracks||[]).map(t=>t.folder).fi
    - pasta: pergunta só de 4 em 4 e confere os limites (as músicas da mesma pasta vêm juntas)
    - vai mostrando enquanto carrega, salva o progresso e continua de onde parou */
 function startScanIfNeeded(){
-  const total=S.status.total;if(!total)return;
-  if(S.lib&&S.lib.total===total&&S.lib.done)return;
-  if(!S.lib||S.lib.total!==total)S.lib={total,tracks:[],done:false,next:0,folderAt:{}};
+  const total=S.status.total;if(!total||S.mode!=='ble')return;
+  if(S.lib&&S.lib.total===total&&S.lib.done&&!S.lib.demo)return;
+  if(!S.lib||S.lib.total!==total||S.lib.demo){S.lib={total,tracks:[],done:false,next:0,folderAt:{}};bumpLib();S.scanHold=false}
+  if(S.scanHold)return;      // você pausou: só continua quando tocar em Continuar
   runScan();
 }
 async function runScan(force){
   if(S.mode!=='ble')return;
-  if(force)S.lib={total:S.status.total,tracks:[],done:false,next:0,folderAt:{}};
+  if(force){if(S.scan)S.scan.paused=true;S.scan=null;S.scanHold=false;S.lib={total:S.status.total,tracks:[],done:false,next:0,folderAt:{}};bumpLib()}
   if(S.scan&&S.scan.running)return;
-  const L=S.lib;L.folderAt=L.folderAt||{};
-  S.scan={running:true,paused:false,t0:Date.now(),startAt:L.next};
+  const L=S.lib;if(!L||!L.total)return;L.folderAt=L.folderAt||{};
+  const sc=S.scan={running:true,paused:false,t0:Date.now(),startAt:L.next};
+  const alive=()=>S.scan===sc&&!sc.paused&&S.mode==='ble'&&S.lib===L;
+  const have=new Set(L.tracks.map(t=>t.i));
   const total=L.total;
   const F=async i=>{if(i in L.folderAt)return L.folderAt[i];let f='';try{f=txt(await ask('Y',i,700,2))}catch(e){f=null}if(f==='/')f='';L.folderAt[i]=f;return f};
   const fill=async(a,b)=>{ // descobre a pasta de a..b
@@ -929,26 +1015,29 @@ async function runScan(force){
   try{
     let i=L.next;
     while(i<=total){
-      if(!S.scan||S.scan.paused||S.mode!=='ble')break;
+      if(!alive())break;
       const j=Math.min(i+STEP-1,total);
       for(let k=i;k<=j;k++){
-        if(L.tracks.some(t=>t.i===k))continue;
+        if(have.has(k))continue;
         let name='';try{name=txt(await ask('X',k,700,2))}catch(e){}
-        if(name&&name.toUpperCase()!=='UNKNOWN')L.tracks.push({i:k,name,folder:''});
+        if(name&&name.toUpperCase()!=='UNKNOWN'){L.tracks.push({i:k,name,folder:''});have.add(k)}
       }
+      if(!alive())break;
       await fill(i>0?i-1:i,j);
       L.tracks.forEach(t=>{if(t.i>=i&&t.i<=j&&L.folderAt[t.i]!=null)t.folder=L.folderAt[t.i]||''});
-      L.next=j+1;i=j+1;
-      S.scan.done=j;chunks++;
-      if(chunks%5===0||j>=total){save.lib();renderScanBar();if(S.tab==='folders'&&!S.q)renderKeep()}
+      L.next=j+1;i=j+1;bumpLib();
+      sc.done=j;chunks++;
+      if(chunks%5===0||j>=total){save.lib();renderScanBar();if(S.tab==='folders'&&!S.q&&document.activeElement?.id!=='q')renderKeep()}
     }
   }catch(e){dlog('leitura interrompida: '+e)}
+  if(S.lib!==L)return;   // leitura antiga (o pendrive foi lido de novo): não mexe na nova
   if(L.next>total){L.done=true;delete L.folderAt;save.lib();toast(L.tracks.length+' músicas carregadas');}
   else save.lib();
-  S.scan.running=false;if(L.done)S.scan=null;
-  renderAll();
+  sc.running=false;if(S.scan===sc&&L.done)S.scan=null;
+  bumpLib();renderAll();
 }
-function renderScanBar(){const e=$('#scanbar');if(e)e.outerHTML=ScanBar()}
+// antes trocava a barra sem ligar os botões: "Pausar"/"Continuar" não respondiam
+function renderScanBar(){const e=$('#scanbar');if(!e)return;const t=document.createElement('div');t.innerHTML=ScanBar();const n=t.firstElementChild;e.replaceWith(n);bind(n)}
 function ScanBar(){
   const s=S.scan,L=S.lib;
   if(!L||L.done)return '<div id="scanbar" class="hide"></div>';
@@ -999,7 +1088,7 @@ function searchCover(term,cb){
   d.querySelector('#cgo').onclick=go;go();
 }
 function coverMenu(kind,key,label,after){
-  const k=(kind==='f'?'f:':'t:')+key;
+  const k=({f:'f:',p:'p:'}[kind]||'t:')+key;
   const d=sheet(`<h3>Capa</h3><p>${esc(label)}</p>
     <button class="mi" data-c="gal">${ic('image')} Escolher da galeria</button>
     <button class="mi" data-c="web">${ic('globe')} Buscar na internet</button>
@@ -1051,10 +1140,10 @@ function EqXover(){
     <div class="sw"><span><b>Passa-baixa</b><small class="note" style="display:block">corta acima de</small></span>${stepper('l'+c,x.lpf,' Hz')}</div></div>`}).join('')+
    `<div class="card"><button class="btn2" style="width:100%" data-do="readaudio">${ic('refresh')} Ler valores do aparelho</button><p class="note" style="margin-top:10px">O crossover só é enviado quando os dois valores (passa-alta e passa-baixa) estiverem definidos. Os botões andam pelas frequências padrão.</p></div>`;
 }
-function sendGain(c,v){S.gain[c]=v;LS.set('dsp_gain',S.gain);clearTimeout(eqT['g'+c]);eqT['g'+c]=setTimeout(()=>{const b=upd('I');b[1]=c.charCodeAt(0);b[2]=v;send(b,'ganho '+c)},250)}
+function sendGain(c,v){S.gain[c]=v;LS.set('dsp_gain',S.gain);sendLatest('g'+c,()=>{const b=upd('I');b[1]=c.charCodeAt(0);b[2]=S.gain[c];return b},'ganho '+c)}
 function sendPhase(c,inv){S.phase[c]=inv;LS.set('dsp_phase',S.phase);const b=upd('H');b[1]=c.charCodeAt(0);b[2]=inv?1:0;send(b,'fase '+c)}
-function sendDelay(c,v){S.delay[c]=v;LS.set('dsp_delay',S.delay);clearTimeout(eqT['d'+c]);eqT['d'+c]=setTimeout(()=>{const b=upd('K');b[1]=c.charCodeAt(0);b[2]=(v>>8)&255;b[3]=v&255;send(b,'delay '+c)},300)}
-function sendXo(c){const x=S.xo[c];LS.set('dsp_xo',S.xo);if(x.hpf==null||x.lpf==null)return toast('Defina passa-alta e passa-baixa');clearTimeout(eqT['x'+c]);eqT['x'+c]=setTimeout(()=>{const b=upd('X');b[1]=c.charCodeAt(0);b[2]=(x.hpf>>8)&255;b[3]=x.hpf&255;b[4]=(x.lpf>>8)&255;b[5]=x.lpf&255;send(b,'crossover '+c)},300)}
+function sendDelay(c,v){S.delay[c]=v;LS.set('dsp_delay',S.delay);clearTimeout(eqT['d'+c]);eqT['d'+c]=setTimeout(()=>sendLatest('d'+c,()=>{const v2=S.delay[c]||0;const b=upd('K');b[1]=c.charCodeAt(0);b[2]=(v2>>8)&255;b[3]=v2&255;return b},'delay '+c),200)}
+function sendXo(c){const x=S.xo[c];LS.set('dsp_xo',S.xo);if(x.hpf==null||x.lpf==null)return toast('Defina passa-alta e passa-baixa');clearTimeout(eqT['x'+c]);eqT['x'+c]=setTimeout(()=>sendLatest('x'+c,()=>{const y=S.xo[c];const b=upd('X');b[1]=c.charCodeAt(0);b[2]=(y.hpf>>8)&255;b[3]=y.hpf&255;b[4]=(y.lpf>>8)&255;b[5]=y.lpf&255;return b},'crossover '+c),200)}
 function stepVal(id,d){
   const kind=id[0],c=id.slice(1);
   if(kind==='d'){const v=Math.max(0,Math.min(9999,(S.delay[c]??0)+d));sendDelay(c,v);return renderKeep()}
@@ -1080,7 +1169,7 @@ function curve(b){const pts=b.map((v,k)=>[25+k*50,35-v*2.6]);let d=`M0 ${pts[0][
   return `<defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#ff3346"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><line x1="0" y1="35" x2="300" y2="35" stroke="#ffffff22" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="url(#g1)" stroke-width="3" stroke-linecap="round"/>`}
 const eqT={};
 function sendEq(ch){
-  clearTimeout(eqT[ch]);eqT[ch]=setTimeout(()=>{const st=eqState(ch);const b=upd('E');const pos=[1,2,3,4,5,7];st.bands.forEach((v,k)=>b[pos[k]]=Math.max(0,Math.min(24,v+12)));b[13]=ch.charCodeAt(0);send(b,'EQ '+ch)},300);
+  sendLatest('eq'+ch,()=>{const st=eqState(ch);const b=upd('E');const pos=[1,2,3,4,5,7];st.bands.forEach((v,k)=>b[pos[k]]=Math.max(0,Math.min(24,v+12)));b[13]=ch.charCodeAt(0);return b},'EQ '+ch);
   save.eq();
 }
 function setupEqSliders(root){
@@ -1089,8 +1178,12 @@ function setupEqSliders(root){
     const paint=()=>{const v=eqState(S.eqCh).bands[k];const h=el.clientHeight;const y=h/2-v/12*(h/2-15);el.querySelector('.knob').style.top=y+'px';const f=el.querySelector('.fill');f.style.top=Math.min(y,h/2)+'px';f.style.height=Math.abs(y-h/2)+'px';const bv=$('#bv'+k);if(bv)bv.textContent=(v>0?'+':'')+v};
     paint();
     const setFrom=e=>{const r=el.getBoundingClientRect();const y=(e.touches?e.touches[0].clientY:e.clientY)-r.top;let v=Math.round((r.height/2-y)/(r.height/2-15)*12);v=Math.max(-12,Math.min(12,v));const st=eqState(S.eqCh);if(st.bands[k]!==v){st.bands[k]=v;st.preset=-1;paint();$('#eqcurve').innerHTML=curve(st.bands);sendEq(S.eqCh)}};
-    const up=()=>{window.removeEventListener('pointermove',setFrom);window.removeEventListener('pointerup',up);renderKeep()};
-    el.addEventListener('pointerdown',e=>{e.preventDefault();setFrom(e);window.addEventListener('pointermove',setFrom);window.addEventListener('pointerup',up)});
+    el.addEventListener('pointerdown',e=>{
+      e.preventDefault();const id=e.pointerId;try{el.setPointerCapture(id)}catch(_){}
+      const mv=ev=>{if(ev.pointerId===id)setFrom(ev)};
+      const up=ev=>{if(ev.pointerId!==id)return;window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);renderKeep()};
+      setFrom(e);window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+    });
   });
 }
 
@@ -1154,7 +1247,7 @@ function NowCard(){
   const tr=trackByIndex(S.status.index);const cov=coverOf(tr);
   const pl=S.queue&&S.playlists.find(p=>p.id===S.queue.plId);
   return `<div class="nowcard ${S.playing?'':'paused'}">
-    ${cov?`<div class="bg" style="background-image:url('${cov}')"></div>`:''}<div class="shade"></div>
+    ${cov?`<div class="bg" style="background-image:url('${esc(cov)}')"></div>`:''}<div class="shade"></div>
     <div class="top">
       <button data-open-player="1" style="display:block">${coverHTML(cov,tr?tr.name:'DS')}</button>
       <button class="meta" data-open-player="1" style="text-align:left">
@@ -1235,7 +1328,7 @@ function renderPlayer(){
   const pe=$('#player');pe.classList.toggle('on',!!S.player);
   if(!S.player){pe.innerHTML='';return}
   const tr=trackByIndex(S.status.index);const cov=coverOf(tr);
-  pe.innerHTML=`${cov?`<div class="pbg" style="background-image:url('${cov}')"></div>`:''}<div class="pshade"></div><div class="pinner ${S.playing?'':'paused'}"><div class="maxw">${PlayerInner(false)}</div></div>`;
+  pe.innerHTML=`${cov?`<div class="pbg" style="background-image:url('${esc(cov)}')"></div>`:''}<div class="pshade"></div><div class="pinner ${S.playing?'':'paused'}"><div class="maxw">${PlayerInner(false)}</div></div>`;
   bind(pe);tickClock();
 }
 function toggleSetting(k){
@@ -1285,16 +1378,21 @@ function Shortcuts(){
    ${rec.length?`<div class="sect"><b>Tocadas recentemente</b></div>${rec.map(t=>TrackRow(t,true)).join('')}`:''}`;
 }
 function Folders(){
+  if(!S.lib||!S.lib.tracks.length)return FoldersBody();
+  const tools=`<div class="toolbar"><label class="search">${ic('search')}<input id="q" placeholder="Buscar música ou pasta" value="${esc(S.q)}" autocomplete="off"><button class="qx ${S.q?'':'hide'}" data-do="qclear">${ic('x')}</button></label>
+    <button class="ib" data-do="view">${ic(S.view==='grid'?'rows':'grid')}</button><button class="ib" data-do="sort">${ic('sort')}</button></div>`;
+  return tools+'<div id="fbody">'+FoldersBody()+'</div>';
+}
+function FoldersBody(){
   if(!S.lib||!S.lib.tracks.length)return `${licBanner()}${ScanBar()}<div class="empty">${ic('folder')}<div>Nenhuma música carregada ainda.</div><br>
     ${S.mode==='ble'?`<button class="bigbtn" data-do="scan">${ic('refresh')} Ler o pendrive</button>`:`<button class="bigbtn" data-do="connect">${ic('bt')} Conectar</button>`}</div>`;
-  const tools=`<div class="toolbar"><label class="search">${ic('search')}<input id="q" placeholder="Buscar música ou pasta" value="${esc(S.q)}"></label>
-    <button class="ib" data-do="view">${ic(S.view==='grid'?'rows':'grid')}</button><button class="ib" data-do="sort">${ic('sort')}</button></div>`;
   if(S.q.trim()){
-    const q=S.q.trim().toLowerCase();
-    const fs=allFolderNames().filter(f=>f.toLowerCase().includes(q)).slice(0,24);
-    const res=S.lib.tracks.filter(t=>(t.name+' '+t.folder).toLowerCase().includes(q)).slice(0,300);
-    return tools+(fs.length?`<div class="sect"><b>Pastas</b></div>${fs.map(f=>`<button class="plc" data-jump="${esc(f)}">${coverHTML(IDB.mem['f:'+f],f,'','',null)}<span style="flex:1"><b>${esc(f)}</b><small>${esc(folderPath(f).join(' › '))}</small></span>${ic('chev','style="width:18px;height:18px;color:var(--dim)"')}</button>`).join('')}`:'')+
-      `<div class="sect"><b>${res.length} música(s)</b></div>`+(res.map(t=>TrackRow(t,true)).join('')||'<div class="empty">Nada encontrado</div>');
+    // sem acento e por palavras: "forro banda" acha "FORRÓ - BANDA X"
+    const ws=norm(S.q).split(/\s+/).filter(Boolean);const hit=s=>{const n=norm(s);return ws.every(w=>n.includes(w))};
+    const fs=allFolderNames().filter(hit).slice(0,24);
+    const all=S.lib.tracks.filter(t=>hit(t.name+' '+t.folder));const res=all.slice(0,300);
+    return (fs.length?`<div class="sect"><b>Pastas</b></div>${fs.map(f=>`<button class="plc" data-jump="${esc(f)}">${coverHTML(IDB.mem['f:'+f],f,'','',null)}<span style="flex:1"><b>${esc(f)}</b><small>${esc(folderPath(f).join(' › '))}</small></span>${ic('chev','style="width:18px;height:18px;color:var(--dim)"')}</button>`).join('')}`:'')+
+      `<div class="sect"><b>${all.length} música(s)</b>${all.length>1?`<button data-do="playsearch">Tocar todas</button>`:''}</div>`+(res.map(t=>TrackRow(t,true)).join('')||'<div class="empty">Nada encontrado</div>')+(all.length>res.length?`<div class="note" style="text-align:center;margin:10px 0">Mostrando ${res.length} de ${all.length}. Digite mais para filtrar.</div>`:'');
   }
   const n=curNode(),path=S.nav.path;
   const orgBtn=!path.length?`<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px 14px"><div style="flex:1;min-width:0"><b style="font-size:13px">Organizar pastas automaticamente</b><div class="note">Agrupa pastas que tenham o nome do grupo (ex.: "FORRÓ - Banda X" vira Banda X dentro de FORRÓ).</div></div><button class="btn2" data-do="autogroup">${ic('move')} Organizar</button></div>`:'';
@@ -1306,8 +1404,8 @@ function Folders(){
   const sortLbl={az:'A → Z',za:'Z → A',pd:'Pendrive'}[S.sort];
   const head=path.length?`<div class="card" style="display:flex;gap:14px;align-items:center">${coverHTML(coverOfFolder(n),n.name,'','width:84px;height:84px',null)}
      <div style="flex:1;min-width:0"><b style="font-size:18px;display:block;word-break:break-word">${esc(n.name)}</b><small class="note">${countDeep(n)} músicas</small>
-     <div class="row2" style="margin-top:10px"><button class="btn2" data-do="playfolder">${ic('play')} Tocar</button><button class="btn2" data-fmenu="${esc(n.name)}">${ic('more')}</button></div></div></div>`:'';
-  return ScanBar()+tools+orgBtn+crumbs+head+
+     <div class="row2" style="margin-top:10px"><button class="btn2" data-do="playfolder">${ic('play')} Tocar</button><button class="btn2" data-do="shufolder">${ic('shuf')}</button><button class="btn2" data-fmenu="${esc(n.name)}">${ic('more')}</button></div></div></div>`:'';
+  return ScanBar()+orgBtn+crumbs+head+
    (folders.length?`<div class="sect"><b>Pastas</b><span class="note">${sortLbl}</span></div><div class="${S.view==='grid'?'fgrid':'flist'}">${folders.map(FolderCard).join('')}</div>`:'')+
    (tracks.length?`<div class="sect"><b>Músicas</b></div>${tracks.map(t=>TrackRow(t)).join('')}`:'')+
    (!folders.length&&!tracks.length?'<div class="empty">Pasta vazia</div>':'');
@@ -1343,7 +1441,7 @@ function Library(){
 }
 
 function Settings(){
-  const st=LIC.state();const trial=RC.trialLeft();const stName=st==='active'?'Ativo':trial>0?'Teste grátis':RC.mode()!=='paid'?'Grátis':st==='blocked'?'Bloqueado':'Expirado';const okpill=st==='active'||trial>0||RC.mode()!=='paid';
+  const st=LIC.state();const paid=RC.paid();const trial=paid?RC.trialLeft():0;const stName=st==='active'?'Ativo':!paid?'Grátis':trial>0?'Teste grátis':st==='blocked'?'Bloqueado':'Expirado';const okpill=st==='active'||trial>0||!paid;
   const sleepLeft=S.sleepAt?Math.max(0,Math.round((S.sleepAt-Date.now())/60000)):0;
   return `<h1 class="title">Ajustes</h1>
   <div class="card"><div class="label"><span>Licença</span><span class="pill ${okpill?'ok':st==='blocked'?'acc':'warn'}">${stName}</span></div>
@@ -1366,6 +1464,9 @@ function Settings(){
     <div class="sw"><span>Pastas</span><b>${allFolderNames().length}</b></div>
     <p class="note" style="margin:10px 0">A lista fica salva no celular. Leia de novo quando trocar as músicas do pendrive.</p>
     <div class="row2"><button class="btn2" data-do="rescan">${ic('refresh')} Ler de novo</button><button class="btn2" data-do="resetorg">Desfazer organização</button></div></div>
+  <div class="card"><div class="label">Backup</div>
+    <p class="note" style="margin-bottom:10px">Guarda num arquivo as playlists, favoritas, organização das pastas, capas, equalização e a lista do pendrive. Use para trocar de tablet sem perder nada.</p>
+    <div class="row2"><button class="btn2" data-do="backup">${ic('backup')} Fazer backup</button><button class="btn2" data-do="restore">${ic('restore')} Restaurar</button></div></div>
   <div class="card"><div class="label">Aparelho (avançado)</div>
     <div class="sw"><span>Conectar sozinho ao abrir</span><div class="tgl ${S.autoconn?'on':''}" data-tgl="autoconn"></div></div>
     <div class="sw"><span>Ligar quando energizar</span><div class="tgl ${S.autopower?'on':''}" data-tgl="autopower"></div></div>
@@ -1388,19 +1489,19 @@ function Settings(){
       <a class="soc wa" href="https://wa.me/${WHATS}" target="_blank"><span class="orb">${ic('wa')}</span><small>WhatsApp</small></a>
     </div>
   </div>
-  <div class="card"><div class="label">Sobre</div><p class="note">DS Control v4.9 • by @guucds<br>Stetsom DS Player (HL 400.4, HL 800.4, CL 800.4, CL 400.4 24V, BOB 400.4 AC, PROC 400.4).</p></div>`;
+  <div class="card"><div class="label">Sobre</div><p class="note">DS Control v${APP_VERSION} • by @guucds<br>Stetsom DS Player (HL 400.4, HL 800.4, CL 800.4, CL 400.4 24V, BOB 400.4 AC, PROC 400.4).</p></div>`;
 }
 
 /* ================= LICENÇA: banner + tela ================= */
 function licBanner(){
   if(!NATIVE)return '';const st=LIC.state();
   if(st==='active'){return LIC.leftDays()<=3?`<div class="licbanner warn">${ic('clock')}<span>Seu aluguel vence em ${LIC.leftDays()>1?LIC.leftDays()+' dias':LIC.leftHours()+' h'}. <b data-do="activate" style="color:#ffd98a;text-decoration:underline">Renovar</b></span></div>`:'';}
-  const left=RC.trialLeft();
+  const left=RC.paid()?RC.trialLeft():0;
   if(left>0)return `<div class="licbanner warn">${ic('clock')}<span>Teste grátis: faltam <b>${left} dia(s)</b>. <b data-do="activate" style="color:#ffd98a;text-decoration:underline">Ver planos</b></span></div>`;
   return '';
 }
 function setConn(){
-  const c=$('#connBtn');c.className='hbtn '+(S.mode==='ble'?'on':S.mode==='demo'?'demo':'');$('#connTxt').textContent={off:'Conectar',ble:'Conectado',demo:'Demo'}[S.mode];
+  const c=$('#connBtn');c.className='hbtn '+(S.mode==='ble'?'on':S.mode==='demo'?'demo':'');$('#connTxt').textContent={off:S.reconn?'Reconectando…':'Conectar',ble:'Conectado',demo:'Demo'}[S.mode];
   const p=$('#pwrBtn');p.className='hbtn pwr '+(S.power?'on':'off')+(S.mode==='off'?' hide':'');p.innerHTML=ic('power');
 }
 $('#connBtn').onclick=()=>{S.mode==='off'?connect():go('settings')};
@@ -1420,14 +1521,14 @@ function activateSheet(unlock){
     <div class="plans">${planBtns()}</div>
     <div class="note" style="text-align:center;margin-top:8px">PIX <b>(99) 98400-3657</b></div>`);
   d.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>askPlan(+b.dataset.plan));
-  d.querySelector('#cpcode').onclick=()=>{navigator.clipboard?.writeText(LIC.codeFmt());toast('Código copiado')};
+  d.querySelector('#cpcode').onclick=async()=>toast(await copyText(LIC.codeFmt())?'Código copiado':'Não deu para copiar. Código: '+LIC.codeFmt());
   d.querySelector('#licok').onclick=async()=>{
     const r=await LIC.activate(d.querySelector('#lickey').value);
     toast(r.msg);
     if(r.ok){closeSheet();gateCheck();renderAll()}
   };
 }
-function askPlan(i){const p=PLANS[i];const msg='Olá @guucds! Quero o plano *'+p[0]+'* ('+p[1]+') do DS Control.\nMeu código do aparelho: '+LIC.codeFmt()+'\nVou pagar no PIX (99) 98400-3657.';window.open('https://wa.me/'+WHATS+'?text='+encodeURIComponent(msg),'_blank')}
+function askPlan(i){const p=PLANS[i];const msg='Olá @guucds! Quero o plano *'+p[0]+'* ('+p[1]+') do DS Control.\nMeu código do aparelho: '+LIC.codeFmt()+'\nVou pagar no PIX (99) 98400-3657.';openExt('https://wa.me/'+WHATS+'?text='+encodeURIComponent(msg))}
 /* ---- gate (overlay bloqueante) ---- */
 function showUpdateGate(cfg){
   const g=$('#gate');g.className='on';
@@ -1435,7 +1536,7 @@ function showUpdateGate(cfg){
     <div class="gsub">Saiu uma versão nova do DS Control. Baixe para continuar usando.</div>
     ${cfg.apkUrl?`<button class="bigbtn" id="updbtn">${ic('dn')} Baixar atualização</button>`:'<div class="note" style="text-align:center">Peça o app novo ao @guucds.</div>'}
     <div class="contact">Suporte <b>@guucds</b><br><a href="https://wa.me/${WHATS}">WhatsApp (99) 98400-3657</a></div></div>`;
-  const u=g.querySelector('#updbtn');if(u)u.onclick=()=>{try{if(NATIVE&&window.AndroidBLE.openUrl)window.AndroidBLE.openUrl(cfg.apkUrl);else window.open(cfg.apkUrl,'_blank')}catch(e){window.open(cfg.apkUrl,'_blank')}};
+  const u=g.querySelector('#updbtn');if(u)u.onclick=()=>openExt(cfg.apkUrl);
 }
 function gateCheck(silent){
   const g=$('#gate');
@@ -1449,6 +1550,7 @@ function gateCheck(silent){
   LIC.tick();const st=LIC.state();
   if(st==='active'){g.className='';g.innerHTML='';return}
   if(silent&&g.classList.contains('on'))return;
+  if($('#sheetbg:not(.top)'))closeSheet();if(S.player)closePlayer();
   g.className='on'+(st==='blocked'?' locked':'');
   const code=`<div class="codebox"><small>Código do aparelho</small><div class="code">${LIC.codeFmt()}</div><button id="gcp">${ic('copy','style="width:12px;height:12px;display:inline;vertical-align:-1px"')} Copiar</button></div>`;
   const contact=`<div class="contact">Aluguel com <b>@guucds</b><br><a href="https://wa.me/${WHATS}?text=${encodeURIComponent('Quero alugar o DS Control. Código: '+LIC.codeFmt())}">WhatsApp (99) 98400-3657</a><br><span style="color:var(--dim)">PIX: (99) 98400-3657</span></div>`;
@@ -1464,8 +1566,9 @@ function gateCheck(silent){
       ${code}<input class="field" id="gk" placeholder="Cole a chave (DSC1...)" autocapitalize="off"><button class="bigbtn" id="gok">${ic('check')} Ativar</button>
       ${contact}</div>`;
   }
-  g.querySelector('#gcp').onclick=()=>{navigator.clipboard?.writeText(LIC.codeFmt());toast('Código copiado')};
+  g.querySelector('#gcp').onclick=async()=>toast(await copyText(LIC.codeFmt())?'Código copiado':'Não deu para copiar. Código: '+LIC.codeFmt());
   g.querySelector('#gok').onclick=async()=>{const r=await LIC.activate(g.querySelector('#gk').value);toast(r.msg);if(r.ok){gateCheck();renderAll()}};
+  g.querySelector('#gk').onkeydown=e=>{if(e.key==='Enter')g.querySelector('#gok').click()};
   g.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>askPlan(+b.dataset.plan));
 }
 
@@ -1502,10 +1605,10 @@ function bind(root){
   on('[data-preset]',b=>{const k=+b.dataset.preset;const st=eqState(S.eqCh);st.preset=k;st.bands=[...PRESETS[k][1]];sendEq(S.eqCh);renderKeep()});
   on('[data-do]',b=>doAction(b.dataset.do));
   root.querySelectorAll('.volr').forEach(vol=>vol.oninput=e=>{const v=+e.target.value;document.querySelectorAll('.volN').forEach(n=>n.textContent=v);document.querySelectorAll('.volr').forEach(r=>{r.value=v;r.style.setProperty('--p',Math.round(v/50*100)+'%')});setVolume(v)});
-  const q=root.querySelector('#q');if(q)q.oninput=e=>{S.q=e.target.value;const pos=q.selectionStart;renderKeep();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
+  const q=root.querySelector('#q');if(q)q.oninput=e=>{S.q=e.target.value;root.querySelector('.qx')?.classList.toggle('hide',!S.q);clearTimeout(window._qT);window._qT=setTimeout(refreshFolderBody,160)};
   on('[data-open-player]',()=>openPlayer());
   on('[data-plan]',b=>askPlan(+b.dataset.plan));
-  on('[data-openapp]',b=>{const u=b.dataset.openapp;try{if(NATIVE&&window.AndroidBLE.openUrl)window.AndroidBLE.openUrl(u);else window.open(u,'_blank')}catch(e){window.open(u,'_blank')}});
+  on('[data-openapp]',b=>openExt(b.dataset.openapp));
   on('[data-tgl]',b=>toggleSetting(b.dataset.tgl));
   on('[data-linksens]',()=>{S.sens.link=!S.sens.link;LS.set('dsp_sens',S.sens);renderKeep()});
   root.querySelectorAll('[data-sens]').forEach(r=>r.oninput=e=>{const v=+e.target.value;r.style.setProperty('--p',v+'%');const n=$('#sv'+r.dataset.sens);if(n)n.textContent=v+'%';setSens(+r.dataset.sens,v)});
@@ -1516,6 +1619,8 @@ function bind(root){
   if(root===main&&S.tab==='eq'&&S.eqTab==='geq')setupEqSliders(root);
 }
 function goUp(){saveScroll();S.nav.path.pop();render()}
+// atualiza só a lista das Pastas (usado pela busca)
+function refreshFolderBody(){const fb=$('#fbody');if(!fb||S.tab!=='folders'){if(S.tab==='folders')renderKeep();return}fb.innerHTML=FoldersBody();bind(fb);main.scrollTop=0}
 function toggleFav(k){if(S.favs.includes(k))S.favs=S.favs.filter(x=>x!==k);else S.favs.unshift(k);save.favs();toast(S.favs.includes(k)?'Adicionada às favoritas':'Removida das favoritas');renderAll()}
 function doAction(a){
   const A={
@@ -1528,16 +1633,23 @@ function doAction(a){
     resetdev(){confirmSheet('Resetar o aparelho?','Volta o DS Player para o padrão de fábrica. Suas playlists e capas no app continuam.','Resetar',()=>resetDevice())},
     autogroup(){if(S.mode==='off'&&!S.lib)return;const n=autoGroupFolders();toast(n?n+' pasta(s) organizada(s)':'Nada para agrupar automaticamente');S.nav.path=[];renderAll()},
     clearhist(){S.recent=[];LS.set('dsp_recent',[]);renderKeep()},
-    disconnect(){if(NATIVE)window.AndroidBLE.disconnect();S.mode='off';S.queue=null;renderAll()},
-    scan(){runScan()},rescan(){if(S.mode!=='ble')return toast('Conecte primeiro');confirmSheet('Ler o pendrive de novo?','A lista atual será trocada. Playlists, capas e favoritas continuam.','Ler de novo',()=>{runScan(true);go('folders')})},
-    scanpause(){if(S.scan)S.scan.paused=true;toast('Leitura pausada');setTimeout(renderScanBar,300)},
-    scanresume(){if(S.mode!=='ble')return toast('Conecte primeiro');runScan();renderScanBar()},
+    disconnect(){if(S.mode==='demo'){exitDemo();renderAll();return}if(NATIVE)window.AndroidBLE.disconnect();S.mode='off';S.reconn=false;S.queue=null;renderAll()},
+    scan(){if(S.mode!=='ble')return toast('Conecte primeiro');S.scanHold=false;if(!S.status.total)return toast('O aparelho não mostrou músicas no USB. Coloque na fonte USB com o pendrive.');startScanIfNeeded();runScan()},rescan(){if(S.mode!=='ble')return toast('Conecte primeiro');confirmSheet('Ler o pendrive de novo?','A lista atual será trocada. Playlists, capas e favoritas continuam.','Ler de novo',()=>{runScan(true);go('folders')})},
+    scanpause(){S.scanHold=true;if(S.scan)S.scan.paused=true;toast('Leitura pausada');setTimeout(renderScanBar,300)},
+    scanresume(){if(S.mode!=='ble')return toast('Conecte primeiro');S.scanHold=false;runScan();renderScanBar()},
     resetorg(){confirmSheet('Desfazer organização?','Todas as pastas voltam para a raiz.','Desfazer',()=>{S.parent={};save.parent();S.nav.path=[];renderAll()})},
     up:goUp,
     view(){S.view=S.view==='grid'?'list':'grid';LS.set('dsp_view',S.view);renderKeep()},
     sort(){S.sort={az:'za',za:'pd',pd:'az'}[S.sort];LS.set('dsp_sort',S.sort);toast({az:'A → Z',za:'Z → A',pd:'Ordem do pendrive'}[S.sort]);renderKeep()},
-    playfolder(){const ts=byIdx(allTracks(curNode()));if(!ts.length)return;S.queue=null;S.upnext=ts.slice(1).map(t=>t.i);playIndex(ts[0].i);toast('Tocando a pasta')},
-    playfavs(){const ts=S.favs.map(trackByKey).filter(Boolean);if(!ts.length)return;S.queue=null;S.upnext=ts.slice(1).map(t=>t.i);playIndex(ts[0].i);toast('Tocando favoritas')},
+    playfolder(){playTracks(byIdx(allTracks(curNode())),false,'Tocando a pasta')},
+    shufolder(){playTracks(allTracks(curNode()),true,'Tocando a pasta')},
+    playfavs(){playTracks(S.favs.map(trackByKey).filter(Boolean),false,'Tocando favoritas')},
+    playsearch(){const ws=norm(S.q).split(/\s+/).filter(Boolean);playTracks(S.lib.tracks.filter(t=>{const n=norm(t.name+' '+t.folder);return ws.every(w=>n.includes(w))}),false,'Tocando a busca')},
+    qclear(){S.q='';render();const n=$('#q');if(n)n.focus()},
+    backup(){const nc=Object.values(IDB.mem).filter(Boolean).length;if(!nc)return saveBackup(false);
+      const d=sheet(`<h3>Fazer backup</h3><p>Você tem <b>${nc} capa(s)</b> salvas. Com as capas o arquivo fica maior, mas não precisa escolher tudo de novo.</p><button class="bigbtn" id="bkc">${ic('image')} Com as capas</button><button class="btn2" id="bkn" style="width:100%;margin-top:10px">Sem as capas</button>`);
+      d.querySelector('#bkc').onclick=()=>{closeSheet();saveBackup(true)};d.querySelector('#bkn').onclick=()=>{closeSheet();saveBackup(false)}},
+    restore(){restoreBackup()},
     clearq(){S.upnext=[];renderLive()},
     plnew(){promptName('Nova playlist','',n=>{const p={id:'p'+Date.now(),name:n,items:[]};S.playlists.push(p);save.pl();S.openPl=p.id;render()})},
     plback(){S.openPl=null;render()},
@@ -1552,12 +1664,10 @@ function doAction(a){
     eqcopy(){const st=eqState(S.eqCh);EQCH.forEach(([c])=>{S.eq[c]={preset:st.preset,bands:[...st.bands]};sendEq(c)});toast('Aplicado em todos os canais');save.eq()},
     pass:askPassword,
     diag(){sheet(`<h3>Diagnóstico</h3><p>Mande um print disso se algo não funcionar</p><pre class="diag">${esc(BLE.log.slice(-150).join('\n')||'Nada ainda.')}</pre>`)},
-    copydiag(){navigator.clipboard?.writeText(BLE.log.join('\n')).then(()=>toast('Copiado'),()=>toast('Não deu pra copiar'))}
+    copydiag(){copyText('DS Control v'+APP_VERSION+'\n'+BLE.log.join('\n')).then(ok=>toast(ok?'Copiado':'Não deu pra copiar'))}
   };
   A[a]&&A[a]();
 }
-// coverMenu para playlist usa chave 'p:'
-const _cm=coverMenu;coverMenu=function(kind,key,label,after){if(kind==='p'){const k='p:'+key;const d=sheet(`<h3>Capa</h3><p>${esc(label)}</p><button class="mi" data-c="gal">${ic('image')} Escolher da galeria</button><button class="mi" data-c="web">${ic('globe')} Buscar na internet</button>${IDB.mem[k]?`<button class="mi danger" data-c="del">${ic('trash')} Remover</button>`:''}`);const set=v=>{IDB.set(k,v);renderAll()};d.querySelector('[data-c=gal]').onclick=()=>{closeSheet();pickImage(set)};d.querySelector('[data-c=web]').onclick=()=>{closeSheet();searchCover(label,set)};const x=d.querySelector('[data-c=del]');if(x)x.onclick=()=>{closeSheet();set(null)};return}return _cm(kind,key,label,after)};
 
 function trackMenu(i){
   const t=trackByIndex(i);if(!t)return;const fav=S.favs.includes(tkey(t));
@@ -1578,13 +1688,15 @@ function folderMenu(name){
   const n=findNode(name);const ts=n?byIdx(allTracks(n)):[];
   const d=sheet(`<div class="head">${coverHTML(n?coverOfFolder(n):null,name,'','',null)}<div><b>${esc(name)}</b><small>${ts.length} músicas</small></div></div>
     <button class="mi" data-m="play">${ic('play')} Tocar pasta</button>
+    <button class="mi" data-m="shuf">${ic('shuf')} Tocar aleatório</button>
     <button class="mi" data-m="next">${ic('qnext')} Tocar a seguir</button>
     <button class="mi" data-m="pl">${ic('list')} Adicionar à playlist</button>
     <button class="mi" data-m="cov">${ic('image')} Capa do CD (pasta)</button>
     <button class="mi" data-m="move">${ic('move')} Mover para dentro de…</button>
     ${S.parent[name]?`<button class="mi" data-m="root">${ic('up')} Tirar de "${esc(S.parent[name])}"</button>`:''}`);
   const m=(k,f)=>{const e=d.querySelector(`[data-m=${k}]`);if(e)e.onclick=()=>{closeSheet();f()}};
-  m('play',()=>{if(!ts.length)return;S.queue=null;S.upnext=ts.slice(1).map(t=>t.i);playIndex(ts[0].i)});
+  m('play',()=>playTracks(ts,false,'Tocando a pasta'));
+  m('shuf',()=>playTracks(ts,true,'Tocando a pasta'));
   m('next',()=>playNext(ts.map(t=>t.i)));
   m('pl',()=>pickPlaylist(ts.map(tkey)));
   m('cov',()=>coverMenu('f',name,name));
@@ -1602,7 +1714,7 @@ function moveFolder(name){
     <button class="ghost" data-to="__new" style="margin-top:8px">${ic('plus')} Criar pasta nova e mover</button>`);
   const bindTo=()=>d.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{
     const to=b.dataset.to;
-    const done=t=>{S.parent[name]=t;save.parent();closeSheet();toast('"'+name+'" agora está dentro de '+t);if(S.nav.path.includes(name))S.nav.path=[];renderKeep();renderPanel()};
+    const done=t=>{if(t===name||isDesc(t,name))return toast('Não dá para colocar a pasta dentro dela mesma');S.parent[name]=t;save.parent();closeSheet();toast('"'+name+'" agora está dentro de '+t);if(S.nav.path.includes(name))S.nav.path=[];renderKeep();renderPanel()};
     if(to==='__new'){closeSheet();promptName('Nome da pasta nova','',n=>{done(n)},'Nome da pasta');return}
     done(to);
   });
@@ -1611,7 +1723,7 @@ function moveFolder(name){
 }
 
 /* ================= FOLHAS / AVISOS ================= */
-function sheet(html){closeSheet();const d=document.createElement('div');d.className='sheetbg';d.id='sheetbg';d.innerHTML=`<div class="sheet"><div class="grab"></div>${html}</div>`;d.onclick=e=>{if(e.target===d)closeSheet()};document.body.appendChild(d);return d}
+function sheet(html,top){closeSheet();const d=document.createElement('div');d.className='sheetbg'+(top?' top':'');d.id='sheetbg';d.innerHTML=`<div class="sheet"><div class="grab"></div>${html}</div>`;d.onclick=e=>{if(e.target===d)closeSheet()};document.body.appendChild(d);return d}
 function closeSheet(){$('#sheetbg')?.remove()}
 function toast(m){$('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function promptName(title,val,cb,ph){
@@ -1633,10 +1745,51 @@ function pickPlaylist(keys){
 function startDemo(){
   const data={'FUNK':['MC Exemplo - Faixa 1','MC Exemplo - Faixa 2','Montagem Paredão','Funk Automotivo 2026'],'HOUSE':['House Mix 01','House Mix 02','Deep Session'],'TECHNO':['Techno Drive','Pancadão Techno'],'ELETRONICA':['Set Eletrônico'],'PISEIRO':['Piseiro 01','Piseiro 02','Piseiro 03','Piseiro 04','Piseiro 05'],'SERTANEJO':['Sertanejo Ao Vivo 1','Sertanejo Ao Vivo 2'],'TESTE DE SOM':['Grave 30Hz','Grave 40Hz','Varredura 20-200Hz'],'':['Vinheta @guucds']};
   const tracks=[];let i=1;Object.entries(data).forEach(([f,arr])=>arr.forEach(n=>tracks.push({i:i++,name:n.toUpperCase()+'.MP3',folder:f})));
-  S.lib={total:tracks.length,tracks,done:true,demo:true};
-  if(!Object.keys(S.parent).length)S.parent={HOUSE:'ELETRONICA',TECHNO:'ELETRONICA'};
-  S.mode='demo';S.status={index:3,total:tracks.length,dir:1,dirs:8,pmode:1};S.playing=true;
-  toast('Demonstração: nada é enviado ao aparelho');renderAll();
+  DEMO=true;   // a partir daqui nada é gravado: sua lista, histórico e organização reais ficam guardados
+  S.lib={total:tracks.length,tracks,done:true,demo:true};bumpLib();
+  S.parent={HOUSE:'ELETRONICA',TECHNO:'ELETRONICA'};PARVER++;
+  S.mode='demo';S.status={index:3,total:tracks.length,dir:1,dirs:8,pmode:1};S.playing=true;S.queue=null;S.upnext=[];S.nav.path=[];
+  toast('Demonstração: nada é salvo nem enviado ao aparelho');renderAll();
+}
+function exitDemo(){
+  if(!DEMO)return;DEMO=false;
+  reloadSaved();migratePl();bumpLib();PARVER++;
+  S.mode='off';S.status={index:-1,total:0,dir:0,dirs:0,pmode:0};S.playing=false;S.queue=null;S.upnext=[];S.time=null;S.nav.path=[];S.q='';S.openPl=null;
+}
+
+/* ================= BACKUP ================= */
+const BK_KEYS=['dsp_pl','dsp_favs','dsp_recent','dsp_parent','dsp_eq','dsp_gain','dsp_phase','dsp_delay','dsp_xo','dsp_sens','dsp_view','dsp_sort','dsp_lib3','dsp_autoconn','dsp_pass','dsp_moff'];
+function makeBackup(withCovers){
+  const data={};BK_KEYS.forEach(k=>{const v=LS.get(k,undefined);if(v!==undefined)data[k]=v});
+  const b={app:'DSControl',v:1,ver:APP_VERSION,at:new Date().toISOString(),data};
+  if(withCovers){b.covers={};Object.entries(IDB.mem).forEach(([k,v])=>{if(v)b.covers[k]=v})}
+  return JSON.stringify(b);
+}
+function saveBackup(withCovers){
+  if(DEMO)return toast('Saia da demonstração para fazer backup');
+  const txt=makeBackup(withCovers),d=new Date();
+  const name='DSControl-backup-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
+  if(NATIVE&&window.AndroidBLE.saveText){try{window.AndroidBLE.saveText(name,txt);return}catch(e){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup salvo');
+}
+function restoreBackup(){
+  const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.className='hide';document.body.appendChild(f);
+  f.onchange=()=>{const file=f.files[0];f.remove();if(!file)return;const r=new FileReader();
+    r.onload=()=>{let b;try{b=JSON.parse(r.result)}catch(e){return toast('Arquivo inválido')}
+      if(!b||b.app!=='DSControl'||!b.data||typeof b.data!=='object')return toast('Esse arquivo não é um backup do DS Control');
+      const npl=Array.isArray(b.data.dsp_pl)?b.data.dsp_pl.length:0,ncov=b.covers?Object.keys(b.covers).length:0,nmus=b.data.dsp_lib3?.tracks?.length||0;
+      const when=(()=>{try{return new Date(b.at).toLocaleDateString('pt-BR')}catch(e){return '?'}})();
+      confirmSheet('Restaurar backup?',`Backup de ${when}: ${npl} playlist(s), ${nmus} música(s) do pendrive${ncov?', '+ncov+' capa(s)':''}. Isso troca as playlists, favoritas, organização e ajustes deste aparelho.`,'Restaurar',()=>applyBackup(b))};
+    r.onerror=()=>toast('Não deu para ler o arquivo');r.readAsText(file)};
+  f.click();
+}
+function applyBackup(b){
+  exitDemo();
+  Object.entries(b.data).forEach(([k,v])=>{if(BK_KEYS.includes(k))LS.set(k,v)});
+  if(b.covers&&typeof b.covers==='object')Object.entries(b.covers).forEach(([k,v])=>{if(typeof v==='string'&&/^(t|f|p):/.test(k))IDB.set(k,v)});
+  reloadSaved();migratePl();try{fixOldNames()}catch(e){}bumpLib();PARVER++;S.nav.path=[];S.openPl=null;S.q='';
+  toast('Backup restaurado');renderAll();
 }
 function demoAct(a){
   const st=S.status,t=S.lib.tracks,k=t.findIndex(x=>x.i===st.index);
@@ -1659,6 +1812,7 @@ function queueSheet(){
 /* ================= BOOT ================= */
 async function boot(){
   try{await IDB.open();await IDB.loadAll()}catch(e){}
+  try{fixOldNames()}catch(e){}
   try{await LIC.init()}catch(e){}
   renderAll();
   try{await RC.fetch()}catch(e){}
