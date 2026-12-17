@@ -6,8 +6,8 @@ android {
         applicationId 'br.com.guucds.dscontrol'
         minSdk 23
         targetSdk 34
-        versionCode 18
-        versionName '5.3'
+        versionCode 20
+        versionName '5.5'
     }
     signingConfigs {
         fixa {
