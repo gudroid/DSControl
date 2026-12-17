@@ -359,6 +359,20 @@ pre.diag{white-space:pre-wrap;font-size:11px;background:#050507;padding:13px;bor
 
 .screen{animation:scin .22s var(--ease)}
 @keyframes scin{from{opacity:0;transform:translateY(6px)}}
+.brand b{white-space:nowrap}@media (max-width:480px){.brand small{display:none}}
+.hbtn.vm{padding:0 11px;font-variant-numeric:tabular-nums;transition:color .3s,border-color .3s,background .3s}
+.hbtn.vm.g{color:#35e8a6;border-color:#28e0a466;background:#28e0a41a}
+.hbtn.vm.y{color:#ffd24a;border-color:#ffc83d66;background:#ffc83d1a}
+.hbtn.vm.r{color:#ff5d6b;border-color:#ff5d6b88;background:#ff5d6b1f;animation:vmpulse 1.4s infinite}
+@keyframes vmpulse{50%{box-shadow:0 0 0 4px #ff5d6b33}}
+.vm-big{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.05}.vm-big small{font-size:22px;opacity:.7}
+.vm-big.g,.vm-st.g{color:#35e8a6}.vm-big.y,.vm-st.y{color:#ffd24a}.vm-big.r,.vm-st.r{color:#ff5d6b}
+.vm-st{text-align:center;font-weight:750;font-size:14px;margin:4px 0 12px}
+.vm-mm{display:flex;gap:10px}.vm-mm>div{flex:1;background:var(--surf2);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}.vm-mm small{display:block;opacity:.7;font-size:11px}.vm-mm b{font-size:18px}
+.vm-in{width:84px;padding:9px 10px;border-radius:11px;background:var(--surf2);border:1px solid var(--line);color:inherit;font-size:15px;text-align:center;outline:none}
+#vmbanner{position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:9999;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#c4222f;color:#fff;box-shadow:0 12px 34px -8px #000c;animation:fadein .2s}
+#vmbanner .vmb-i svg{width:28px;height:28px}#vmbanner .vmb-t{flex:1;min-width:0}#vmbanner b{display:block;font-size:15px}#vmbanner small{display:block;font-size:12px;opacity:.92;margin-top:2px}
+#vmbanner button{background:#fff;color:#c4222f;border:0;border-radius:11px;padding:9px 13px;font-weight:800;font-size:13px}
 </style>
 </head>
 <body>
@@ -366,6 +380,7 @@ pre.diag{white-space:pre-wrap;font-size:11px;background:#050507;padding:13px;bor
   <header>
     <div class="logo" id="logo"></div>
     <div class="brand"><b>DS Control</b><small>Stetsom DS Player</small></div>
+    <button class="hbtn vm hide" id="vmBtn"></button>
     <button class="hbtn pwr hide" id="pwrBtn"></button>
     <button class="hbtn" id="connBtn"><span class="dot"></span><span id="connTxt">Conectar</span></button>
   </header>
@@ -419,6 +434,7 @@ const I={
  x:'<path d="M6 6l12 12M18 6 6 18"/>',
  refresh:'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>',
  power:'<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>',
+ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
  check:'<path d="M5 12l5 5L20 7"/>',
  image:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
@@ -633,7 +649,7 @@ migratePl();
 
 /* ===== PROTOCOLO / CONEXÃO / BIBLIOTECA / CAPAS ===== */
 const NATIVE=!!window.AndroidBLE;
-const APP_VERSION='5.2';
+const APP_VERSION='5.3';
 function fmtDate(ms){const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
 function cmpVer(a,b){a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y}return 0}
 const req=(letter,idx)=>{const b=new Uint8Array(8).fill(0x30);b[0]=0x52;b[6]=letter.charCodeAt(0);if(idx!=null){b[2]=(idx>>8)&255;b[3]=idx&255}return b};
@@ -657,6 +673,7 @@ const BLE={log:[],waiters:[],busy:Promise.resolve(),pz:0,pzReadyAt:0,pzWait:[],f
 function dlog(m){BLE.log.push(new Date().toLocaleTimeString()+'  '+m);if(BLE.log.length>300)BLE.log.splice(0,50)}
 function handleData(v){
   if(v[0]===0x50&&v[1]===0x5a){ // "PZ": sinal do módulo. bit5=1 e bit3=0 => livre p/ receber comando
+    try{VM.feed(v)}catch(e){}
     BLE.pz++;const b=v[3];const ready=((b>>5)&1)===1&&((b>>3)&1)===0;
     if(BLE.pz===1||b!==BLE.pzLast)dlog('PZ estado '+b.toString(2).padStart(8,'0')+' livre='+ready);BLE.pzLast=b;
     if(ready){BLE.pzReadyAt=Date.now();const w=BLE.pzWait.splice(0);w.forEach(f=>f(true))}
@@ -1502,6 +1519,7 @@ function Settings(){
       <a class="soc wa" href="https://wa.me/${WHATS}" target="_blank"><span class="orb">${ic('wa')}</span><small>WhatsApp</small></a>
     </div>
   </div>
+  ${VM.card()}
   <div class="card"><div class="label">Sobre</div><p class="note">DS Control v${APP_VERSION} • by @guucds<br>Stetsom DS Player (HL 400.4, HL 800.4, CL 800.4, CL 400.4 24V, BOB 400.4 AC, PROC 400.4).</p>
     <button class="btn2" data-do="checkupd" style="width:100%;margin-top:10px">${ic('dn')} Verificar atualização</button></div>`;
 }
@@ -1517,6 +1535,7 @@ function licBanner(){
 function setConn(){
   const c=$('#connBtn');c.className='hbtn '+(S.mode==='ble'?'on':S.mode==='demo'?'demo':'');$('#connTxt').textContent={off:S.reconn?'Reconectando…':'Conectar',ble:'Conectado',demo:'Demo'}[S.mode];
   const p=$('#pwrBtn');p.className='hbtn pwr '+(S.power?'on':'off')+(S.mode==='off'?' hide':'');p.innerHTML=ic('power');
+  try{VM.paint()}catch(e){}
 }
 $('#connBtn').onclick=()=>{S.mode==='off'?connect():go('settings')};
 $('#pwrBtn').onclick=()=>{const on=!S.power;confirmSheet(on?'Ligar o aparelho?':'Desligar o aparelho?',on?'O DS Player vai ligar.':'O som vai parar.',on?'Ligar':'Desligar',()=>setPower(on))};
@@ -1779,16 +1798,16 @@ function startDemo(){
   S.lib={total:tracks.length,tracks,done:true,demo:true};bumpLib();
   S.parent={HOUSE:'ELETRONICA',TECHNO:'ELETRONICA'};PARVER++;
   S.mode='demo';S.status={index:3,total:tracks.length,dir:1,dirs:8,pmode:1};S.playing=true;S.queue=null;S.upnext=[];S.nav.path=[];
-  toast('Demonstração: nada é salvo nem enviado ao aparelho');renderAll();
+  toast('Demonstração: nada é salvo nem enviado ao aparelho');renderAll();VM.demoStart();
 }
 function exitDemo(){
-  if(!DEMO)return;DEMO=false;
+  if(!DEMO)return;DEMO=false;VM.demoStop();
   reloadSaved();migratePl();bumpLib();PARVER++;
   S.mode='off';S.status={index:-1,total:0,dir:0,dirs:0,pmode:0};S.playing=false;S.queue=null;S.upnext=[];S.time=null;S.nav.path=[];S.q='';S.openPl=null;
 }
 
 /* ================= BACKUP ================= */
-const BK_KEYS=['dsp_pl','dsp_favs','dsp_recent','dsp_parent','dsp_eq','dsp_gain','dsp_phase','dsp_delay','dsp_xo','dsp_sens','dsp_view','dsp_sort','dsp_lib3','dsp_autoconn','dsp_pass','dsp_moff'];
+const BK_KEYS=['dsp_pl','dsp_favs','dsp_recent','dsp_parent','dsp_eq','dsp_gain','dsp_phase','dsp_delay','dsp_xo','dsp_sens','dsp_view','dsp_sort','dsp_lib3','dsp_autoconn','dsp_vm','dsp_pass','dsp_moff'];
 function makeBackup(withCovers){
   const data={};BK_KEYS.forEach(k=>{const v=LS.get(k,undefined);if(v!==undefined)data[k]=v});
   const b={app:'DSControl',v:1,ver:APP_VERSION,at:new Date().toISOString(),data};
@@ -1838,6 +1857,129 @@ function queueSheet(){
   d.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{S.upnext.splice(+b.dataset.qx,1);closeSheet();queueSheet();renderLive()});
   d.querySelector('#qclr').onclick=()=>{S.upnext=[];closeSheet();renderLive()};
 }
+
+/* ================= VOLTÍMETRO =================
+   O aparelho manda sozinho um sinal "PZ" (>=15 bytes). Bytes 4 e 5 = tensão x 100 (ex.: 1205 = 12,05 V).
+   Cor: verde = carga máxima (fonte/alternador carregando) | amarelo = flutuação da bateria | vermelho = carga baixa. */
+const VM={
+  cfg:null,v:null,s:null,min:null,max:null,at:0,hist:[],lastHist:0,lastPaint:0,lowSince:0,lowLast:0,dropOn:false,muteUntil:0,ac:null,demoT:null,
+  def(sys){const k=sys===24?2:1,r=x=>Math.round(x*k*10)/10;return{show:1,sys:sys||12,okV:r(13),lowV:r(12.0),alert:1,alertV:r(11.8),drop:1,dropV:r(0.8),sound:1,vib:1}},
+  load(){this.cfg=Object.assign(this.def(12),LS.get('dsp_vm',{}))},
+  save(){LS.set('dsp_vm',this.cfg)},
+  fresh(){return this.v!=null&&Date.now()-this.at<8000},
+  color(v){return v>=this.cfg.okV?'g':v>=this.cfg.lowV?'y':'r'},
+  label(v){return v>=this.cfg.okV?'Carga máxima':v>=this.cfg.lowV?'Flutuação da bateria':'Carga baixa'},
+  feed(f){if(!f||f.length<15)return;this.put(((f[4]<<8)|f[5])/100)},
+  put(v){
+    if(!(v>3&&v<40))return;
+    const t=Date.now();
+    if(t-this.at>15000){this.hist=[];this.s=null;this.lowSince=0;this.dropOn=false}
+    this.v=v;this.at=t;this.s=this.s==null?v:this.s*0.7+v*0.3;
+    if(this.min==null||v<this.min)this.min=v;
+    if(this.max==null||v>this.max)this.max=v;
+    if(t-this.lastHist>=5000){this.lastHist=t;this.hist.push([t,v]);const cut=t-20*60000;while(this.hist.length&&this.hist[0][0]<cut)this.hist.shift()}
+    this.check(t);
+    if(t-this.lastPaint>700)this.paint();
+  },
+  check(t){
+    const c=this.cfg,s=this.s;if(S.mode==='off'||s==null)return;
+    // 1) tensão baixa
+    if(c.alert&&s<c.alertV){
+      if(!this.lowSince)this.lowSince=t;
+      if(t-this.lowSince>=4000&&t-this.lowLast>=45000){this.lowLast=t;this.alert('Tensão baixa: '+s.toFixed(1).replace('.',',')+' V','O aparelho pode desligar. Confira a fonte e a bateria.')}
+    }else if(!c.alert||s>=c.alertV+0.3){this.lowSince=0;this.lowLast=0;if(this.bannerKind==='low')this.hideBanner()}
+    // 2) queda em relação ao pico dos últimos 5 min (fonte desligada)
+    if(c.drop){
+      let peak=s;const cut=t-5*60000;this.hist.forEach(([ht,hv])=>{if(ht>=cut&&hv>peak)peak=hv});
+      const down=peak-s;
+      if(!this.dropOn&&down>=c.dropV){this.dropOn=true;this.alert('Tensão caindo: '+peak.toFixed(1).replace('.',',')+' → '+s.toFixed(1).replace('.',',')+' V','A fonte pode ter sido desligada e a bateria está descarregando.','drop')}
+      else if(this.dropOn&&(down<c.dropV*0.5||s>=c.okV)){this.dropOn=false;if(this.bannerKind==='drop')this.hideBanner()}
+    }
+  },
+  alert(title,msg,kind){
+    if(Date.now()<this.muteUntil)return;
+    this.bannerKind=kind||'low';
+    let b=document.getElementById('vmbanner');
+    if(!b){b=document.createElement('div');b.id='vmbanner';document.body.appendChild(b)}
+    b.innerHTML=`<div class="vmb-i">${ic('bolt')}</div><div class="vmb-t"><b>${esc(title)}</b><small>${esc(msg)}</small></div><button id="vmmute">Silenciar</button>`;
+    b.querySelector('#vmmute').onclick=()=>{this.muteUntil=Date.now()+5*60000;this.hideBanner()};
+    this.beep(3);
+    try{if(this.cfg.vib&&navigator.vibrate)navigator.vibrate([300,150,300,150,600])}catch(e){}
+  },
+  hideBanner(){const b=document.getElementById('vmbanner');if(b)b.remove();this.bannerKind=null},
+  unlockAudio(){try{if(!this.ac){const A=window.AudioContext||window.webkitAudioContext;if(A)this.ac=new A()}if(this.ac&&this.ac.state==='suspended')this.ac.resume()}catch(e){}},
+  beep(n){
+    if(!this.cfg.sound)return;this.unlockAudio();const ac=this.ac;if(!ac)return;
+    try{let t=ac.currentTime+0.02;for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=880;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+0.22);t+=0.34}}catch(e){}
+  },
+  reset(){this.min=this.max=this.fresh()?this.v:null;this.hist=[];this.dropOn=false;this.paint()},
+  paint(){
+    this.lastPaint=Date.now();
+    const b=document.getElementById('vmBtn');if(!b)return;
+    const show=this.cfg.show&&S.mode!=='off';
+    if(!show){b.className='hbtn vm hide';const l=document.getElementById('vmlive');if(l)l.remove();return}
+    const f=this.fresh();
+    b.className='hbtn vm '+(f?this.color(this.v):'');
+    b.innerHTML=ic('bolt')+'<span>'+(f?this.v.toFixed(1).replace('.',','):'--')+' V</span>';
+    const l=document.getElementById('vmlive');if(l)l.innerHTML=this.liveHTML();
+  },
+  spark(){
+    const pts=this.hist.slice();if(this.fresh())pts.push([this.at,this.v]);
+    if(pts.length<2)return '<div class="note" style="text-align:center;padding:18px 0">Juntando leituras… o gráfico aparece em instantes.</div>';
+    const W=300,H=90,t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1;
+    let lo=Math.min(...pts.map(p=>p[1]),this.cfg.lowV)-0.2,hi=Math.max(...pts.map(p=>p[1]),this.cfg.okV)+0.2;
+    const X=t=>((t-t0)/Math.max(1,t1-t0))*W,Y=v=>H-((v-lo)/(hi-lo))*H;
+    const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:96px;margin-top:8px"><line x1="0" x2="${W}" y1="${Y(this.cfg.okV)}" y2="${Y(this.cfg.okV)}" stroke="#35e8a6" stroke-opacity=".45" stroke-dasharray="4 4"/><line x1="0" x2="${W}" y1="${Y(this.cfg.lowV)}" y2="${Y(this.cfg.lowV)}" stroke="#ff5d6b" stroke-opacity=".55" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="note" style="display:flex;justify-content:space-between"><span>${Math.max(1,Math.round((t1-t0)/60000))} min atrás</span><span>agora</span></div>`;
+  },
+  liveHTML(){
+    const f=this.fresh(),c=f?this.color(this.v):'';
+    const fmt=x=>x==null?'--':x.toFixed(2).replace('.',',');
+    return `<div class="vm-big ${c}">${f?fmt(this.v):'--'}<small> V</small></div><div class="vm-st ${c}">${f?this.label(this.v):'Sem leitura do aparelho'}</div>
+      <div class="vm-mm"><div><small>Mínima</small><b>${fmt(this.min)}</b></div><div><small>Máxima</small><b>${fmt(this.max)}</b></div></div>${this.spark()}`;
+  },
+  open(){
+    sheet(`<h3>Voltímetro</h3><div id="vmlive" class="vm-live">${this.liveHTML()}</div>
+      <div class="row2" style="margin-top:14px"><button class="btn2" id="vmz">Zerar mín/máx</button><button class="btn2" id="vmcfg">Ajustar alertas</button></div>`);
+    document.getElementById('vmz').onclick=()=>this.reset();
+    document.getElementById('vmcfg').onclick=()=>{closeSheet();go('settings')};
+  },
+  card(){
+    const c=this.cfg,tg=(k)=>`<div class="tgl ${c[k]?'on':''}" data-vmtgl="${k}"></div>`;
+    const num=(k,l)=>`<div class="sw"><span>${l}</span><span style="display:flex;align-items:center;gap:6px"><input type="number" inputmode="decimal" step="0.1" value="${c[k]}" data-vmset="${k}" class="vm-in"> V</span></div>`;
+    return `<div class="card"><div class="label"><span>Voltímetro</span><span class="pill ${this.fresh()?'ok':'warn'}">${this.fresh()?this.v.toFixed(1).replace('.',',')+' V':'sem leitura'}</span></div>
+      <div class="sw"><span>Mostrar no topo</span>${tg('show')}</div>
+      <div class="sw"><span>Sistema</span><div class="seg" style="width:150px"><button class="${c.sys===12?'on':''}" data-vmsys="12">12 V</button><button class="${c.sys===24?'on':''}" data-vmsys="24">24 V</button></div></div>
+      ${num('okV','Verde a partir de')}${num('lowV','Vermelho abaixo de')}
+      <div class="sw"><span>Alerta de tensão baixa</span>${tg('alert')}</div>
+      ${c.alert?num('alertV','Avisar abaixo de'):''}
+      <div class="sw"><span>Alerta de queda (fonte desligada)</span>${tg('drop')}</div>
+      ${c.drop?num('dropV','Avisar se cair mais de'):''}
+      <div class="sw"><span>Som do alerta</span>${tg('sound')}</div>
+      <div class="sw"><span>Vibrar no alerta</span>${tg('vib')}</div>
+      <div class="row2" style="margin-top:12px"><button class="btn2" data-vmdo="test">Testar alerta</button><button class="btn2" data-vmdo="reset">Zerar mín/máx</button></div>
+      <p class="note" style="margin-top:10px">Os alertas funcionam com o app aberto e a tela ligada.</p></div>`;
+  },
+  demoStart(){this.demoStop();let n=0;this.demoT=setInterval(()=>{n++;const c=n%120;this.put(c<30?13.6+Math.sin(n/3)*0.05:Math.max(11.4,13.6-(c-30)*0.04))},1000)},
+  demoStop(){if(this.demoT){clearInterval(this.demoT);this.demoT=null}this.v=null;this.s=null;this.min=this.max=null;this.hist=[];this.hideBanner()}
+};
+VM.load();
+document.addEventListener('pointerdown',()=>VM.unlockAudio(),{passive:true});
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-vmtgl],[data-vmsys],[data-vmdo],#vmBtn');if(!t)return;
+  if(t.id==='vmBtn'){VM.open();return}
+  if(t.dataset.vmtgl){const k=t.dataset.vmtgl;VM.cfg[k]=VM.cfg[k]?0:1;VM.save();VM.paint();renderKeep();return}
+  if(t.dataset.vmsys){const s=+t.dataset.vmsys;if(s!==VM.cfg.sys){const keep={show:VM.cfg.show,alert:VM.cfg.alert,drop:VM.cfg.drop,sound:VM.cfg.sound,vib:VM.cfg.vib};VM.cfg=Object.assign(VM.def(s),keep);VM.save();VM.paint();renderKeep();toast('Limites ajustados para '+s+' V')}return}
+  if(t.dataset.vmdo==='test'){VM.muteUntil=0;VM.alert('Teste de alerta','É assim que o aviso vai aparecer.','test');setTimeout(()=>{if(VM.bannerKind==='test')VM.hideBanner()},8000)}
+  if(t.dataset.vmdo==='reset'){VM.reset();toast('Mínima e máxima zeradas');renderKeep()}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t.dataset||!t.dataset.vmset)return;
+  const v=parseFloat(String(t.value).replace(',','.'));
+  if(isFinite(v)&&v>=3&&v<=40){VM.cfg[t.dataset.vmset]=Math.round(v*10)/10;VM.save();VM.paint()}else toast('Valor inválido');
+  renderKeep();
+});
+setInterval(()=>VM.paint(),2000);
 
 /* ================= BOOT ================= */
 async function boot(){
