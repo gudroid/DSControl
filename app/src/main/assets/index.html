@@ -654,7 +654,7 @@ migratePl();
 
 /* ===== PROTOCOLO / CONEXÃO / BIBLIOTECA / CAPAS ===== */
 const NATIVE=!!window.AndroidBLE;
-const APP_VERSION='5.5';
+const APP_VERSION='5.6';
 function fmtDate(ms){const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
 function cmpVer(a,b){a=String(a||'0').split('.').map(Number);b=String(b||'0').split('.').map(Number);for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y}return 0}
 const req=(letter,idx)=>{const b=new Uint8Array(8).fill(0x30);b[0]=0x52;b[6]=letter.charCodeAt(0);if(idx!=null){b[2]=(idx>>8)&255;b[3]=idx&255}return b};
@@ -987,21 +987,41 @@ function playNext(idxs,end){ // tocar a seguir / adicionar ao fim da fila
 /* ================= BIBLIOTECA ================= */
 function trackByIndex(i){return ix().byI.get(i)}
 function trackByKey(k){if(k==null)return undefined;if(typeof k==='number')return trackByIndex(k);if(/^#\d+$/.test(k))return trackByIndex(+k.slice(1));return ix().byK.get(k)}
+/* ---- formato do PENDRIVE.bat: ESTILO#NOME (o ESTILO só monta a árvore e fica escondido) ---- */
+const HX=/^\s*([^#\d][^#]*?\S)#\s*(\S.*)$/;
+const hsplit=n=>{const m=HX.exec(n||'');return m?{estilo:m[1].trim(),nome:m[2].trim()}:null};
+const dn=n=>{const h=hsplit(n);return h?h.nome:(n||'')};
+const hnorm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const HP={k:'',m:{},canon:{}};
+function hpMap(){
+  const k=LIBVER+'|'+(S.lib?.tracks?.length||0)+'|'+(S.lib?.next??'');
+  if(HP.k===k)return HP.m;
+  const real={},canon={},m={};
+  const tr=S.lib?.tracks||[];
+  const names=new Set([...tr.map(t=>t.folder).filter(Boolean),...Object.keys(S.parent),...Object.values(S.parent)]);
+  names.forEach(f=>{if(!f.includes('#')&&!hsplit(f))real[hnorm(f)]=real[hnorm(f)]||f});
+  const reg=e=>{const n=hnorm(e);return canon[n]||(canon[n]=real[n]||e.trim())};
+  [...names].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true})).forEach(f=>{const h=hsplit(f);if(h)m[f]=reg(h.estilo)});
+  tr.forEach(t=>{const h=hsplit(t.name);if(h)reg(h.estilo)});
+  HP.k=k;HP.m=m;HP.canon=canon;return m;
+}
+const styleOfTrack=t=>{const h=hsplit(t.name);if(!h)return '';hpMap();return HP.canon[hnorm(h.estilo)]||h.estilo};
 function folderPath(f){ // caminho virtual: segue a organização que você fez
   if(!f)return [];
   const parts=f.split(/[\\/]+/).filter(Boolean);
   let top=parts[0],chain=[],seen=new Set();
-  while(S.parent[top]&&!seen.has(top)){seen.add(top);chain.unshift(S.parent[top]);top=S.parent[top]}
+  const HM=hpMap();let up;while((up=S.parent[top]||HM[top])&&!seen.has(top)&&up!==top){seen.add(top);chain.unshift(up);top=up}
   return [...chain,...parts];
 }
 const TREE={v:'',lib:null,t:null};
 function buildTree(){
-  const v=LIBVER+'|'+PARVER+'|'+(S.lib?.tracks?.length||0)+'|'+(S.lib?.next??'');
+  const v=LIBVER+'|'+PARVER+'|H|'+(S.lib?.tracks?.length||0)+'|'+(S.lib?.next??'');
   if(TREE.t&&TREE.v===v&&TREE.lib===S.lib)return TREE.t;
   const root={name:'Pendrive',key:'',folders:{},tracks:[]};
   const ensure=path=>{let n=root;path.forEach((p,k)=>{n.folders[p]=n.folders[p]||{name:p,key:path.slice(0,k+1).join('/'),folders:{},tracks:[]};n=n.folders[p]});return n};
   Object.entries(S.parent).forEach(([c])=>ensure(folderPath(c)));
-  (S.lib?.tracks||[]).forEach(t=>ensure(folderPath(t.folder)).tracks.push(t));
+  Object.keys(hpMap()).forEach(c=>ensure(folderPath(c)));
+  (S.lib?.tracks||[]).forEach(t=>{const st=!t.folder?styleOfTrack(t):'';ensure(st?[st]:folderPath(t.folder)).tracks.push(t)});
   TREE.v=v;TREE.lib=S.lib;TREE.t=root;
   return root;
 }
@@ -1091,7 +1111,7 @@ function coverHTML(src,label,cls='',st='',icon='music'){
   const h=hueOf(label);
   return `<div class="cover ${cls}" style="${st}background:linear-gradient(135deg,hsl(${h} 55% 34%),hsl(${(h+40)%360} 60% 15%))">${src?`<img src="${esc(src)}" loading="lazy" alt="">`:(icon?ic(icon):'')}</div>`;
 }
-const cleanName=s=>(s||'').replace(/\.(mp3|wma|wav|flac|m4a)$/i,'').replace(/^\d+[\s._-]+/,'').replace(/_/g,' ').trim();
+const cleanName=s=>dn(s||'').replace(/\.(mp3|wma|wav|flac|m4a)$/i,'').replace(/^\d+[\s._-]+/,'').replace(/_/g,' ').trim();
 let pickCb=null;
 function pickImage(cb){
   pickCb=cb;
@@ -1259,7 +1279,7 @@ function restoreScroll(){const k=scrollKey();S._k=k;main.scrollTop=S.nav.scroll[
 function TrackRow(t,showFolder){
   return `<div class="trk ${t.i===S.status.index?'playing':''}" data-i="${t.i}">
     <button data-play="${t.i}">${coverHTML(coverOf(t),t.name)}</button>
-    <button class="tt" data-play="${t.i}"><b>${esc(cleanName(t.name))}</b>${showFolder?`<small>${esc(folderPath(t.folder).join(' › ')||'Raiz')}</small>`:''}</button>
+    <button class="tt" data-play="${t.i}"><b>${esc(cleanName(t.name))}</b>${showFolder?`<small>${esc(folderPath(t.folder).map(dn).join(' › ')||'Raiz')}</small>`:''}</button>
     <span class="eqi bars"><i></i><i></i><i></i></span>
     <button class="mini-b" data-qn="${t.i}">${ic('qnext')}</button>
     <button class="mini-b" data-trkmenu="${t.i}">${ic('more')}</button>
@@ -1268,8 +1288,8 @@ function TrackRow(t,showFolder){
 function FolderCard(f){
   const sub=Object.keys(f.folders).length;
   return `<div class="fcard ${hasIndex(f,S.status.index)?'playing':''}">
-    <button data-open="${esc(f.name)}" style="display:block;width:100%">${coverHTML(coverOfFolder(f),f.name,'','',null)}</button>
-    <button data-open="${esc(f.name)}" style="display:block;width:100%;text-align:left"><b>${esc(f.name)}</b><small>${sub?sub+' pasta'+(sub>1?'s':'')+' · ':''}${countDeep(f)} músicas</small></button>
+    <button data-open="${esc(f.name)}" style="display:block;width:100%">${coverHTML(coverOfFolder(f),dn(f.name),'','',null)}</button>
+    <button data-open="${esc(f.name)}" style="display:block;width:100%;text-align:left"><b>${esc(dn(f.name))}</b><small>${sub?sub+' pasta'+(sub>1?'s':'')+' · ':''}${countDeep(f)} músicas</small></button>
     ${sub?`<span class="sub">${sub} ${ic('folder','style="width:11px;height:11px"')}</span>`:''}
     <button class="more" data-fmenu="${esc(f.name)}">${ic('more')}</button>
   </div>`;
@@ -1285,7 +1305,7 @@ function NowCard(){
       <button data-open-player="1" style="display:block">${coverHTML(cov,tr?tr.name:'DS')}</button>
       <button class="meta" data-open-player="1" style="text-align:left">
         <b>${esc(tr?cleanName(tr.name):(S.status.index>=0?'Faixa '+S.status.index:'Nada tocando'))}</b>
-        <small>${tr?esc(folderPath(tr.folder).join(' › ')||'Pendrive'):(S.mode==='off'?'Desconectado':'—')}${pl?' · '+esc(pl.name):''}</small>
+        <small>${tr?esc(folderPath(tr.folder).map(dn).join(' › ')||'Pendrive'):(S.mode==='off'?'Desconectado':'—')}${pl?' · '+esc(pl.name):''}</small>
       </button>
       <button class="expand" data-open-player="1">${ic('chev','style="transform:rotate(90deg)"')}</button>
     </div>
@@ -1303,7 +1323,7 @@ function UpNext(limit=5){
   if(!S.upnext.length)return '';
   return `<div class="card"><div class="label"><span>Próximas na fila</span><button class="pill" data-do="clearq">Limpar</button></div>
    ${S.upnext.slice(0,limit).map((i,k)=>{const t=trackByIndex(i)||{i,name:'Faixa '+i,folder:''};return `<div class="qrow"><span class="qn">${k+1}</span>
-     <div class="trk"><button data-play="${i}">${coverHTML(coverOf(t),t.name,'','width:40px;height:40px')}</button><button class="tt" data-play="${i}"><b>${esc(cleanName(t.name))}</b><small>${esc(t.folder||'Raiz')}</small></button></div>
+     <div class="trk"><button data-play="${i}">${coverHTML(coverOf(t),t.name,'','width:40px;height:40px')}</button><button class="tt" data-play="${i}"><b>${esc(cleanName(t.name))}</b><small>${esc(dn(t.folder)||'Raiz')}</small></button></div>
      <button class="mini-b" data-qup="${k}">${ic('up')}</button><button class="mini-b" data-qrm="${k}">${ic('x')}</button></div>`}).join('')}
    ${S.upnext.length>limit?`<div class="note" style="margin-top:6px">+ ${S.upnext.length-limit} músicas</div>`:''}</div>`;
 }
@@ -1316,7 +1336,7 @@ function renderMini(){
   const show=S.tab!=='home'&&!S.player&&S.mode!=='off'&&S.source==='1'&&S.status.index>=0;
   m.classList.toggle('hide',!show);if(!show)return;
   m.innerHTML=`<div class="prog"></div><button data-open-player="1" style="display:block">${coverHTML(coverOf(tr),tr?tr.name:'DS')}</button>
-    <button class="t" data-open-player="1" style="text-align:left"><b>${esc(tr?cleanName(tr.name):'Faixa '+S.status.index)}</b><small class="mt">${S.queue?'Playlist':esc(tr?.folder||'')}${S.upnext.length?' · fila '+S.upnext.length:''}</small></button>
+    <button class="t" data-open-player="1" style="text-align:left"><b>${esc(tr?cleanName(tr.name):'Faixa '+S.status.index)}</b><small class="mt">${S.queue?'Playlist':esc(dn(tr?.folder||''))}${S.upnext.length?' · fila '+S.upnext.length:''}</small></button>
     <button class="tb" data-act="prev">${ic('prev')}</button><button class="tb big" data-act="toggle">${ic(S.playing?'pause':'play')}</button><button class="tb" data-act="next">${ic('next')}</button>`;
   bind(m);
 }
@@ -1340,7 +1360,7 @@ function PlayerInner(panel){
   return `${panel?'':`<div class="phead"><button class="pdown" data-close-player="1">${ic('down')}</button><span class="pclock clock">--:--</span><div class="pright"><button class="pdown" data-do="full">${ic(S.full?'fullexit':'full')}</button><button class="pdown" data-do="queue2">${ic('queue')}</button></div></div>`}
     ${coverHTML(cov,tr?tr.name:'DS','part')}
     <div class="pt">${esc(tr?cleanName(tr.name):(S.status.index>=0?'Faixa '+S.status.index:'Nada tocando'))}</div>
-    <div class="ps">${tr?esc(folderPath(tr.folder).join(' › ')||'Pendrive'):'—'}${S.status.total?' · '+S.status.index+'/'+S.status.total:''}</div>
+    <div class="ps">${tr?esc(folderPath(tr.folder).map(dn).join(' › ')||'Pendrive'):'—'}${S.status.total?' · '+S.status.index+'/'+S.status.total:''}</div>
     <div class="ptime"><span class="tc">--:--</span><div class="bar" data-seek="1"><i></i></div><span class="tf">--:--</span></div>
     <div class="ptransport">
       <button class="tb sm" data-act="fprev">${ic('fprev')}</button>
@@ -1355,7 +1375,7 @@ function PlayerInner(panel){
       <button class="btn2" data-pm2="1">${ic(MODES.find(m=>m[0]===S.pmode)?.[2]||'seq')} ${MODES.find(m=>m[0]===S.pmode)?.[1]||'Modo'}</button>
       ${tr?`<button class="btn2" data-trkmenu="${tr.i}">${ic('more')}</button>`:''}
     </div>
-    ${!panel&&S.upnext.length?`<div style="margin-top:24px"><div class="label">Próximas na fila (${S.upnext.length})</div>${S.upnext.slice(0,10).map((i,k)=>{const t=trackByIndex(i)||{i,name:'Faixa '+i,folder:''};return `<div class="trk"><button data-play="${i}">${coverHTML(coverOf(t),t.name)}</button><button class="tt" data-play="${i}"><b>${esc(cleanName(t.name))}</b><small>${esc(t.folder||'Raiz')}</small></button><button class="mini-b" data-qrm="${k}">${ic('x')}</button></div>`}).join('')}${S.upnext.length>10?`<div class="note" style="margin-top:6px">+ ${S.upnext.length-10} músicas</div>`:''}</div>`:''}`;
+    ${!panel&&S.upnext.length?`<div style="margin-top:24px"><div class="label">Próximas na fila (${S.upnext.length})</div>${S.upnext.slice(0,10).map((i,k)=>{const t=trackByIndex(i)||{i,name:'Faixa '+i,folder:''};return `<div class="trk"><button data-play="${i}">${coverHTML(coverOf(t),t.name)}</button><button class="tt" data-play="${i}"><b>${esc(cleanName(t.name))}</b><small>${esc(dn(t.folder)||'Raiz')}</small></button><button class="mini-b" data-qrm="${k}">${ic('x')}</button></div>`}).join('')}${S.upnext.length>10?`<div class="note" style="margin-top:6px">+ ${S.upnext.length-10} músicas</div>`:''}</div>`:''}`;
 }
 function renderPlayer(){
   const pe=$('#player');pe.classList.toggle('on',!!S.player);
@@ -1424,19 +1444,19 @@ function FoldersBody(){
     const ws=norm(S.q).split(/\s+/).filter(Boolean);const hit=s=>{const n=norm(s);return ws.every(w=>n.includes(w))};
     const fs=allFolderNames().filter(hit).slice(0,24);
     const all=S.lib.tracks.filter(t=>hit(t.name+' '+t.folder));const res=all.slice(0,300);
-    return (fs.length?`<div class="sect"><b>Pastas</b></div>${fs.map(f=>`<button class="plc" data-jump="${esc(f)}">${coverHTML(IDB.mem['f:'+f],f,'','',null)}<span style="flex:1"><b>${esc(f)}</b><small>${esc(folderPath(f).join(' › '))}</small></span>${ic('chev','style="width:18px;height:18px;color:var(--dim)"')}</button>`).join('')}`:'')+
+    return (fs.length?`<div class="sect"><b>Pastas</b></div>${fs.map(f=>`<button class="plc" data-jump="${esc(f)}">${coverHTML(IDB.mem['f:'+f],f,'','',null)}<span style="flex:1"><b>${esc(dn(f))}</b><small>${esc(folderPath(f).map(dn).join(' › '))}</small></span>${ic('chev','style="width:18px;height:18px;color:var(--dim)"')}</button>`).join('')}`:'')+
       `<div class="sect"><b>${all.length} música(s)</b>${all.length>1?`<button data-do="playsearch">Tocar todas</button>`:''}</div>`+(res.map(t=>TrackRow(t,true)).join('')||'<div class="empty">Nada encontrado</div>')+(all.length>res.length?`<div class="note" style="text-align:center;margin:10px 0">Mostrando ${res.length} de ${all.length}. Digite mais para filtrar.</div>`:'');
   }
   const n=curNode(),path=S.nav.path;
-  const orgBtn=!path.length?`<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px 14px"><div style="flex:1;min-width:0"><b style="font-size:13px">Organizar pastas automaticamente</b><div class="note">Agrupa pastas que tenham o nome do grupo (ex.: "FORRÓ - Banda X" vira Banda X dentro de FORRÓ).</div></div><button class="btn2" data-do="autogroup">${ic('move')} Organizar</button></div>`:'';
+  const orgBtn=!path.length?`<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px 14px"><div style="flex:1;min-width:0"><b style="font-size:13px">Organizar pastas automaticamente</b><div class="note">As pastas feitas pelo PENDRIVE.bat (ESTILO#NOME) já se organizam sozinhas. Aqui agrupa também outras, tipo "FORRÓ - Banda X".</div></div><button class="btn2" data-do="autogroup">${ic('move')} Organizar</button></div>`:'';
   const crumbs=`<div class="crumbs">${path.length?`<button class="back" data-do="up">${ic('back')}Voltar</button>`:''}
     <button class="crumb ${path.length?'':'cur'}" data-go="0">Pendrive</button>
-    ${path.map((p,k)=>`<span style="color:#444">›</span><button class="crumb ${k===path.length-1?'cur':''}" data-go="${k+1}">${esc(p)}</button>`).join('')}</div>`;
-  const folders=sortItems(Object.values(n.folders),f=>f.name);
+    ${path.map((p,k)=>`<span style="color:#444">›</span><button class="crumb ${k===path.length-1?'cur':''}" data-go="${k+1}">${esc(dn(p))}</button>`).join('')}</div>`;
+  const folders=sortItems(Object.values(n.folders),f=>dn(f.name));
   const tracks=sortItems(n.tracks,t=>cleanName(t.name));
   const sortLbl={az:'A → Z',za:'Z → A',pd:'Pendrive'}[S.sort];
-  const head=path.length?`<div class="card" style="display:flex;gap:14px;align-items:center">${coverHTML(coverOfFolder(n),n.name,'','width:84px;height:84px',null)}
-     <div style="flex:1;min-width:0"><b style="font-size:18px;display:block;word-break:break-word">${esc(n.name)}</b><small class="note">${countDeep(n)} músicas</small>
+  const head=path.length?`<div class="card" style="display:flex;gap:14px;align-items:center">${coverHTML(coverOfFolder(n),dn(n.name),'','width:84px;height:84px',null)}
+     <div style="flex:1;min-width:0"><b style="font-size:18px;display:block;word-break:break-word">${esc(dn(n.name))}</b><small class="note">${countDeep(n)} músicas</small>
      <div class="row2" style="margin-top:10px"><button class="btn2" data-do="playfolder">${ic('play')} Tocar</button><button class="btn2" data-do="shufolder">${ic('shuf')}</button><button class="btn2" data-fmenu="${esc(n.name)}">${ic('more')}</button></div></div></div>`:'';
   return ScanBar()+orgBtn+crumbs+head+
    (folders.length?`<div class="sect"><b>Pastas</b><span class="note">${sortLbl}</span></div><div class="${S.view==='grid'?'fgrid':'flist'}">${folders.map(FolderCard).join('')}</div>`:'')+
@@ -1454,7 +1474,7 @@ function Library(){
     ${on?`<button class="ghost" data-do="stopq" style="margin-bottom:12px">${ic('x')} Parar playlist</button>`:''}
     ${pl.items.length?pl.items.map((k,n)=>{const t=trackByKey(k);const nm=t?t.name:String(k).split('|').pop();const cur=on&&t&&S.queue.order[S.queue.pos]===t.i;
       return `<div class="trk ${cur?'playing':''}" ${t?`data-i="${t.i}"`:''}><button data-plplay="${n}">${coverHTML(coverOf(t),nm)}</button>
-        <button class="tt" data-plplay="${n}"><b>${esc(cleanName(nm))}</b><small>${t?esc(t.folder||'Raiz'):'Fora deste pendrive'}</small></button>
+        <button class="tt" data-plplay="${n}"><b>${esc(cleanName(nm))}</b><small>${t?esc(dn(t.folder)||'Raiz'):'Fora deste pendrive'}</small></button>
         <button class="mini-b" data-mv="${n}:-1">${ic('up')}</button><button class="mini-b" data-mv="${n}:1">${ic('dn')}</button><button class="mini-b" data-rm="${n}">${ic('x')}</button></div>`}).join('')
      :`<div class="empty">${ic('music')}<div>Playlist vazia.<br>Nas Pastas, toque em ⋮ numa música → Adicionar à playlist.</div></div>`}`;
   }
@@ -1728,7 +1748,7 @@ function doAction(a){
 
 function trackMenu(i){
   const t=trackByIndex(i);if(!t)return;const fav=S.favs.includes(tkey(t));
-  const d=sheet(`<div class="head">${coverHTML(coverOf(t),t.name)}<div><b>${esc(cleanName(t.name))}</b><small>${esc(folderPath(t.folder).join(' › ')||'Raiz')}</small></div></div>
+  const d=sheet(`<div class="head">${coverHTML(coverOf(t),t.name)}<div><b>${esc(cleanName(t.name))}</b><small>${esc(folderPath(t.folder).map(dn).join(' › ')||'Raiz')}</small></div></div>
     <button class="mi" data-m="play">${ic('play')} Tocar agora</button>
     <button class="mi" data-m="next">${ic('qnext')} Tocar a seguir</button>
     <button class="mi" data-m="end">${ic('queue')} Adicionar ao fim da fila</button>
@@ -1767,7 +1787,7 @@ function moveFolder(name){
   const opts=allFolderNames().filter(f=>f!==name&&!isDesc(f,name));
   const d=sheet(`<h3>Mover "${esc(name)}" para dentro de…</h3><p>Isso só muda a organização no app. O pendrive não é alterado.</p>
     <label class="search" style="margin-bottom:10px">${ic('search')}<input id="mq" placeholder="Procurar pasta"></label>
-    <div id="mlist">${opts.map(f=>`<button class="mi" data-to="${esc(f)}">${ic('folder')} ${esc(folderPath(f).join(' › '))}</button>`).join('')}</div>
+    <div id="mlist">${opts.map(f=>`<button class="mi" data-to="${esc(f)}">${ic('folder')} ${esc(folderPath(f).map(dn).join(' › '))}</button>`).join('')}</div>
     <button class="ghost" data-to="__new" style="margin-top:8px">${ic('plus')} Criar pasta nova e mover</button>`);
   const bindTo=()=>d.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>{
     const to=b.dataset.to;
@@ -1859,7 +1879,7 @@ function demoAct(a){
 function queueSheet(){
   if(!S.upnext.length)return toast('A fila está vazia');
   const d=sheet(`<h3>Próximas na fila</h3><p>${S.upnext.length} música(s)</p>`+
-    S.upnext.map((i,k)=>{const t=trackByIndex(i)||{i,name:'Faixa '+i,folder:''};return `<div class="qrow"><span class="qn">${k+1}</span><div class="trk"><button data-qpl="${k}">${coverHTML(coverOf(t),t.name,'','width:40px;height:40px')}</button><button class="tt" data-qpl="${k}"><b>${esc(cleanName(t.name))}</b><small>${esc(t.folder||'Raiz')}</small></button></div><button class="mini-b" data-qx="${k}">${ic('x')}</button></div>`}).join('')+
+    S.upnext.map((i,k)=>{const t=trackByIndex(i)||{i,name:'Faixa '+i,folder:''};return `<div class="qrow"><span class="qn">${k+1}</span><div class="trk"><button data-qpl="${k}">${coverHTML(coverOf(t),t.name,'','width:40px;height:40px')}</button><button class="tt" data-qpl="${k}"><b>${esc(cleanName(t.name))}</b><small>${esc(dn(t.folder)||'Raiz')}</small></button></div><button class="mini-b" data-qx="${k}">${ic('x')}</button></div>`}).join('')+
     `<button class="ghost" id="qclr" style="margin-top:10px">${ic('trash')} Limpar fila</button>`);
   d.querySelectorAll('[data-qpl]').forEach(b=>b.onclick=()=>{const k=+b.dataset.qpl;const i=S.upnext.splice(k,1)[0];closeSheet();playIndex(i)});
   d.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{S.upnext.splice(+b.dataset.qx,1);closeSheet();queueSheet();renderLive()});
