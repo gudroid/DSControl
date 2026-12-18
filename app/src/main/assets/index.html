@@ -1448,7 +1448,9 @@ function FoldersBody(){
       `<div class="sect"><b>${all.length} música(s)</b>${all.length>1?`<button data-do="playsearch">Tocar todas</button>`:''}</div>`+(res.map(t=>TrackRow(t,true)).join('')||'<div class="empty">Nada encontrado</div>')+(all.length>res.length?`<div class="note" style="text-align:center;margin:10px 0">Mostrando ${res.length} de ${all.length}. Digite mais para filtrar.</div>`:'');
   }
   const n=curNode(),path=S.nav.path;
-  const orgBtn=!path.length?`<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px 14px"><div style="flex:1;min-width:0"><b style="font-size:13px">Organizar pastas automaticamente</b><div class="note">As pastas feitas pelo PENDRIVE.bat (ESTILO#NOME) já se organizam sozinhas. Aqui agrupa também outras, tipo "FORRÓ - Banda X".</div></div><button class="btn2" data-do="autogroup">${ic('move')} Organizar</button></div>`:'';
+  const orgBtn=!path.length?(S.orgOpen?`<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:13px">Como organizar as pastas</b><button class="btn2" style="padding:7px 12px;font-size:12px" data-do="orgtoggle">Fechar</button></div>
+    <ol class="note" style="margin:10px 0 8px 18px;padding:0;line-height:1.6"><li>No computador, abra o arquivo <b>PENDRIVE.bat</b> com o pendrive ligado.</li><li>Escolha a opção e o estilo das pastas (ex.: <b>FORRO#00 2019</b>).</li><li>Espere terminar e coloque o pendrive no aparelho.</li><li>Abra o app: as pastas já aparecem agrupadas por estilo, sem o nome antes do <b>#</b>.</li></ol>
+    <a class="btn2" style="color:var(--txt);text-decoration:none" href="https://wa.me/${WHATS}?text=${encodeURIComponent('Olá @guucds! Quero o vídeo tutorial de como organizar as pastas com o PENDRIVE.bat no DS Control.')}" target="_blank">${ic('wa')} Pedir vídeo tutorial no WhatsApp</a></div>`:`<button class="note" data-do="orgtoggle" style="display:block;width:100%;text-align:left;padding:6px 4px;margin-bottom:6px;color:var(--sub);font-size:12px;font-weight:650">▸ Como organizar as pastas</button>`):'';
   const crumbs=`<div class="crumbs">${path.length?`<button class="back" data-do="up">${ic('back')}Voltar</button>`:''}
     <button class="crumb ${path.length?'':'cur'}" data-go="0">Pendrive</button>
     ${path.map((p,k)=>`<span style="color:#444">›</span><button class="crumb ${k===path.length-1?'cur':''}" data-go="${k+1}">${esc(dn(p))}</button>`).join('')}</div>`;
@@ -1533,6 +1535,7 @@ function Settings(){
     <div class="sw"><span>Senha salva</span><b>${'•'.repeat(String(LS.get('dsp_pass','1234')).length)}</b></div>
     <button class="btn2" style="width:100%;margin-top:10px" data-do="pass">Trocar senha salva</button></div>
   ${TH.card()}
+  ${BT.card()}
   ${VM.card()}
   <div class="card"><div class="label">Sobre</div><p class="note">DS Control v${APP_VERSION} • by @guucds<br>Stetsom DS Player (HL 400.4, HL 800.4, CL 800.4, CL 400.4 24V, BOB 400.4 AC, PROC 400.4).</p>
     <button class="btn2" data-do="checkupd" style="width:100%;margin-top:10px">${ic('dn')} Verificar atualização</button></div>
@@ -1690,7 +1693,7 @@ function doAction(a){
     rename(){promptName('Nome do aparelho (até 10 letras)','',n=>sendName(n),'Ex.: SOM DO GU')},
     deldev(){confirmSheet('Excluir aparelhos pareados?','Os celulares pareados por Bluetooth serão apagados do aparelho.','Excluir',()=>delDevices())},
     resetdev(){confirmSheet('Resetar o aparelho?','Volta o DS Player para o padrão de fábrica. Suas playlists e capas no app continuam.','Resetar',()=>resetDevice())},
-    autogroup(){if(S.mode==='off'&&!S.lib)return;const n=autoGroupFolders();toast(n?n+' pasta(s) organizada(s)':'Nada para agrupar automaticamente');S.nav.path=[];renderAll()},
+    orgtoggle(){S.orgOpen=!S.orgOpen;renderKeep()},
     clearhist(){S.recent=[];LS.set('dsp_recent',[]);renderKeep()},
     disconnect(){if(S.mode==='demo'){exitDemo();renderAll();return}if(NATIVE)window.AndroidBLE.disconnect();S.mode='off';S.reconn=false;S.queue=null;renderAll()},
     scan(){if(S.mode!=='ble')return toast('Conecte primeiro');S.scanHold=false;if(!S.status.total)return toast('O aparelho não mostrou músicas no USB. Coloque na fonte USB com o pendrive.');startScanIfNeeded();runScan()},rescan(){if(S.mode!=='ble')return toast('Conecte primeiro');confirmSheet('Ler o pendrive de novo?','A lista atual será trocada. Playlists, capas e favoritas continuam.','Ler de novo',()=>{runScan(true);go('folders')})},
@@ -1889,6 +1892,19 @@ function queueSheet(){
 
 /* ================= TEMA (cor do app) ================= */
 const THEMES=[['Vermelho','#ff2e46','#ff6a3d'],['Laranja','#ff7a1a','#ffb02e'],['Verde','#16c784','#6be3a1'],['Azul','#2f7bff','#29c4ff'],['Roxo','#8a4dff','#d04dff'],['Rosa','#ff3d9a','#ff7ac0'],['Ciano','#12c9d6','#3a8bff']];
+const BT={
+  load(){const c=LS.get('dsp_btn',null);if(c&&/^#[0-9a-f]{6}$/i.test(c.c1))this.apply(c.c1,c.c2)},
+  apply(c1,c2){document.documentElement.style.setProperty('--grad','linear-gradient(135deg,'+c1+' 0%,'+c2+' 100%)')},
+  set(c1,c2){c2=c2||TH.second(c1);LS.set('dsp_btn',{c1,c2});this.apply(c1,c2)},
+  reset(){LS.set('dsp_btn',null);const t=LS.get('dsp_theme',null);t?TH.apply(t.c1,t.c2):TH.apply('#ff2e46','#ff6a3d')},
+  card(){
+    const b=LS.get('dsp_btn',null),cur=(b&&b.c1)||(LS.get('dsp_theme',null)||{}).c1||'#ff2e46';
+    return `<div class="card" id="btncard"><div class="label">Cor dos botões</div>
+      <div class="thm">${THEMES.map(([n,c1,c2])=>`<button class="thm-b ${c1.toLowerCase()===cur.toLowerCase()?'on':''}" data-btn="${c1}|${c2}" style="background:linear-gradient(135deg,${c1},${c2})" aria-label="${n}"><span>${n}</span></button>`).join('')}</div>
+      <div class="sw"><span>Cor personalizada</span><input type="color" id="btncustom" value="${cur}" style="width:54px;height:36px;border:0;background:none;padding:0"></div>
+      <button class="btn2" data-btnreset="1" style="margin-top:8px;width:100%">Voltar à cor do tema</button></div>`;
+  }
+};
 const TH={
   hex2rgb(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]},
   mix(h,w){const[r,g,b]=this.hex2rgb(h);const m=x=>Math.round(x+(255-x)*w).toString(16).padStart(2,'0');return'#'+m(r)+m(g)+m(b)},
@@ -1904,7 +1920,7 @@ const TH={
     st.setProperty('--at1',this.mix(c1,.6));st.setProperty('--at2',this.mix(c1,.42));
   },
   load(){const t=LS.get('dsp_theme',null);if(t&&/^#[0-9a-f]{6}$/i.test(t.c1))this.apply(t.c1,t.c2)},
-  set(c1,c2){c2=c2||this.second(c1);LS.set('dsp_theme',{c1,c2});this.apply(c1,c2)},
+  set(c1,c2){c2=c2||this.second(c1);LS.set('dsp_theme',{c1,c2});this.apply(c1,c2);BT.load()},
   reset(){LS.set('dsp_theme',null);this.apply('#ff2e46','#ff6a3d')},
   card(){
     const cur=(LS.get('dsp_theme',null)||{}).c1||'#ff2e46';
@@ -1913,9 +1929,10 @@ const TH={
       <div class="sw"><span>Cor personalizada</span><input type="color" id="thmcustom" value="${cur}" style="width:54px;height:36px;border:0;background:none;padding:0"></div></div>`;
   }
 };
-TH.load();
+TH.load();BT.load();
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-thm]');if(!b)return;const[c1,c2]=b.dataset.thm.split('|');TH.set(c1,c2);renderKeep()});
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='thmcustom'){TH.set(t.value);renderKeep()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-btn],[data-btnreset]');if(!b)return;if(b.dataset.btnreset){BT.reset()}else{const[c1,c2]=b.dataset.btn.split('|');BT.set(c1,c2)}renderKeep()});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='btncustom'){BT.set(t.value);renderKeep();return}if(t&&t.id==='thmcustom'){TH.set(t.value);renderKeep()}});
 
 /* ================= VOLTÍMETRO =================
    O aparelho manda sozinho um sinal "PZ" (>=15 bytes). Bytes 4 e 5 = tensão x 100 (ex.: 1205 = 12,05 V).
