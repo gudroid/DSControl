@@ -73,7 +73,7 @@ nav#tabs button.on svg{color:var(--acc);transform:translateY(-1px) scale(1.06)}
   #side button.navi.on svg{color:var(--acc)}
   #side .sep{height:1px;background:var(--line);margin:10px 8px}
   #main{padding:16px 24px 40px}
-  #npPanel{display:block;overflow-y:auto;overflow-x:hidden;padding:16px;min-width:0}
+  #npPanel{display:block;overflow-y:auto;overflow-x:hidden;padding:12px 16px;min-width:0;overscroll-behavior:contain}
   nav#tabs,#mini{display:none!important}
   .onlyMobile{display:none!important}
 }
@@ -237,7 +237,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #player.on{transform:none}
 #player .pbg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(60px) saturate(1.6) brightness(.6);transform:scale(1.2);z-index:0}
 #player .pshade{position:absolute;inset:0;background:linear-gradient(180deg,#08080b55,#08080bdd 55%,#08080b);z-index:0}
-#player .pinner{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow-y:auto}
+#player .pinner{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 22px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
 #player .phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;position:relative}
 #player .pclock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px;font-weight:850;letter-spacing:1px;font-variant-numeric:tabular-nums;pointer-events:none}
 #player .pright{display:flex;gap:8px}
@@ -245,32 +245,32 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 #player .phead .pill{background:#ffffff14}
 #player .pdown{width:42px;height:42px;border-radius:13px;background:#ffffff12;display:grid;place-items:center}
 #player .pdown svg{width:22px;height:22px}
-#player .part{width:min(78vw,340px);aspect-ratio:1;border-radius:26px;margin:min(5vh,34px) auto;box-shadow:0 30px 70px -20px #000e}
+#player .part{width:min(78vw,340px,32vh);aspect-ratio:1;border-radius:26px;margin:min(3vh,22px) auto;box-shadow:0 30px 70px -20px #000e}
 #player .pt{font-size:25px;font-weight:850;letter-spacing:-.5px;text-align:center;line-height:1.18;word-break:break-word}
 #player .ps{color:var(--sub);font-size:14px;text-align:center;margin-top:7px;font-weight:600}
-#player .ptime{display:flex;align-items:center;gap:11px;margin-top:22px;font-size:12px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+#player .ptime{display:flex;align-items:center;gap:11px;margin-top:14px;font-size:12px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
 #player .ptime{padding:4px 0}
 #player .ptime .bar{flex:1;height:8px;border-radius:9px;background:#ffffff1e;overflow:hidden}
 #player .ptime .bar i{display:block;height:100%;background:var(--grad);width:0;transition:width .9s linear}
-#player .ptransport{display:flex;align-items:center;justify-content:center;gap:clamp(10px,5vw,26px);margin-top:20px}
-#player .pvol{display:flex;align-items:center;gap:12px;margin-top:22px}
+#player .ptransport{display:flex;align-items:center;justify-content:center;gap:clamp(10px,5vw,26px);margin-top:14px}
+#player .pvol{display:flex;align-items:center;gap:12px;margin-top:14px}
 #player .pvol svg{width:20px;height:20px;color:var(--sub)}
 #player .pvol .num{min-width:28px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
-#player .pextra{display:flex;gap:10px;margin-top:20px}
+#player .pextra{display:flex;gap:10px;margin-top:14px}
 #player .pextra .btn2{flex:1}
 .maxw{max-width:560px;margin:0 auto;width:100%}
 
-#npPanel .part{width:min(100%,250px);aspect-ratio:1;border-radius:20px;margin:2px auto 14px;display:block;box-shadow:0 18px 44px -18px #000c}
+#npPanel .part{width:min(100%,250px,22vh);aspect-ratio:1;border-radius:20px;margin:0 auto 10px;display:block;box-shadow:0 18px 44px -18px #000c}
 #npPanel .pt{font-size:19px;font-weight:850;text-align:center;line-height:1.2;word-break:break-word;letter-spacing:-.3px}
 #npPanel .ps{color:var(--sub);font-size:13px;text-align:center;margin-top:6px;font-weight:600}
-#npPanel .ptime{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:12px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+#npPanel .ptime{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
 #npPanel .ptime .bar{flex:1;height:5px;border-radius:9px;background:#ffffff1e;overflow:hidden}
 #npPanel .ptime .bar i{display:block;height:100%;background:var(--grad);width:0;transition:width .9s linear}
-#npPanel .ptransport{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px}
-#npPanel .pvol{display:flex;align-items:center;gap:10px;margin-top:16px}
+#npPanel .ptransport{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+#npPanel .pvol{display:flex;align-items:center;gap:10px;margin-top:12px}
 #npPanel .pvol svg{width:20px;height:20px;color:var(--sub)}
 #npPanel .pvol .num{min-width:26px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
-#npPanel .pextra{display:flex;gap:8px;margin-top:16px}#npPanel .pextra .btn2{flex:1;font-size:13px;padding:11px}
+#npPanel .pextra{display:flex;gap:8px;margin-top:12px}#npPanel .pextra .btn2{flex:1;font-size:13px;padding:11px}
 #npPanel .tb{width:46px;height:46px}#npPanel .tb.big{width:60px;height:60px}#npPanel .tb.sm{width:38px;height:38px}
 #npPanel .tb svg{width:21px;height:21px}#npPanel .tb.big svg{width:26px;height:26px}#npPanel .tb.sm svg{width:18px;height:18px}
 
@@ -374,6 +374,16 @@ pre.diag{white-space:pre-wrap;font-size:11px;background:#050507;padding:13px;bor
 #vmbanner{position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:9999;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#c4222f;color:#fff;box-shadow:0 12px 34px -8px #000c;animation:fadein .2s}
 #vmbanner .vmb-i svg{width:28px;height:28px}#vmbanner .vmb-t{flex:1;min-width:0}#vmbanner b{display:block;font-size:15px}#vmbanner small{display:block;font-size:12px;opacity:.92;margin-top:2px}
 #vmbanner button{background:#ffffff2e;color:#fff;border:0;border-radius:12px;width:40px;height:40px;display:grid;place-items:center;flex:none}#vmbanner button svg{width:20px;height:20px}
+.dots{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line2)}
+.dot.on{border-color:var(--txt);transform:scale(1.12)}
+.dotc::-webkit-color-swatch-wrapper{padding:0}.dotc::-webkit-color-swatch{border:0;border-radius:50%}
+.dotc{width:30px;height:30px;border:0;border-radius:50%;padding:0;background:none;overflow:hidden}
+.bgs{display:flex;flex-wrap:wrap;gap:7px}
+.bgb{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:99px;background:var(--surf2);border:1.5px solid transparent;font-size:12px;font-weight:700}
+.bgb i{width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1px var(--line2)}
+.bgb.on{border-color:var(--a1)}
+.lightbg .tb.big,.lightbg .bigbtn,.lightbg .back{color:#fff}
 .thm{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px}
 .thm-b{height:54px;border-radius:15px;border:2px solid transparent;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;box-shadow:0 8px 18px -10px #000}
 .thm-b span{font-size:10.5px;font-weight:800;color:#fff;text-shadow:0 1px 3px #0009}
@@ -1422,7 +1432,8 @@ function Home(){
   if(S.mode==='off')return ConnectCard()+(S.lib?.tracks?.length?Shortcuts():'');
   if(S.source==='4')return `${licBanner()}${srcCard()}${BtScreen()}`;
   if(S.source==='7')return `${licBanner()}${srcCard()}${RcaScreen()}`;
-  return `${licBanner()}${NowCard()}${ScanBar()}${srcCard()}${modeCard()}${UpNext()}${Shortcuts()}`;
+  const swap=`<div class="card" style="display:flex;gap:10px;align-items:center;padding:10px 12px"><div class="note" style="flex:1;margin:0"><b style="color:var(--txt)">Trocou de pendrive?</b> Atualize as músicas novamente.</div><button class="btn2" style="padding:8px 12px;font-size:12.5px" data-do="rescan">${ic('refresh')} Atualizar</button></div>`;
+  return `${licBanner()}${NowCard()}${ScanBar()}${swap}${srcCard()}${modeCard()}${UpNext()}${Shortcuts()}`;
 }
 function Shortcuts(){
   const favs=S.favs.map(trackByKey).filter(Boolean);
@@ -1449,7 +1460,7 @@ function FoldersBody(){
   }
   const n=curNode(),path=S.nav.path;
   const orgBtn=!path.length?(S.orgOpen?`<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:13px">Como organizar as pastas</b><button class="btn2" style="padding:7px 12px;font-size:12px" data-do="orgtoggle">Fechar</button></div>
-    <ol class="note" style="margin:10px 0 8px 18px;padding:0;line-height:1.6"><li>No computador, abra o arquivo <b>PENDRIVE.bat</b> com o pendrive ligado.</li><li>Escolha a opção e o estilo das pastas (ex.: <b>FORRO#00 2019</b>).</li><li>Espere terminar e coloque o pendrive no aparelho.</li><li>Abra o app: as pastas já aparecem agrupadas por estilo, sem o nome antes do <b>#</b>.</li></ol>
+    <ol class="note" style="margin:10px 0 8px 18px;padding:0;line-height:1.6"><li>No computador, abra o <b>PENDRIVE.bat</b> com o pendrive ligado.</li><li>Escolha a <b>opção 1</b>: o programa tira a numeração da pasta raiz e renomeia as subpastas.</li><li>O nome da <b>pasta raiz</b> vira o grupo no DS Control, com os <b>CDs dos cantores</b> dentro.</li><li>Errou algo? Use a <b>opção 6</b> para desfazer tudo.</li><li>Coloque o pendrive no aparelho e abra o app: já aparece organizado.</li></ol>
     <a class="btn2" style="color:var(--txt);text-decoration:none" href="https://wa.me/${WHATS}?text=${encodeURIComponent('Olá @guucds! Quero o vídeo tutorial de como organizar as pastas com o PENDRIVE.bat no DS Control.')}" target="_blank">${ic('wa')} Pedir vídeo tutorial no WhatsApp</a></div>`:`<button class="note" data-do="orgtoggle" style="display:block;width:100%;text-align:left;padding:6px 4px;margin-bottom:6px;color:var(--sub);font-size:12px;font-weight:650">▸ Como organizar as pastas</button>`):'';
   const crumbs=`<div class="crumbs">${path.length?`<button class="back" data-do="up">${ic('back')}Voltar</button>`:''}
     <button class="crumb ${path.length?'':'cur'}" data-go="0">Pendrive</button>
@@ -1535,7 +1546,6 @@ function Settings(){
     <div class="sw"><span>Senha salva</span><b>${'•'.repeat(String(LS.get('dsp_pass','1234')).length)}</b></div>
     <button class="btn2" style="width:100%;margin-top:10px" data-do="pass">Trocar senha salva</button></div>
   ${TH.card()}
-  ${BT.card()}
   ${VM.card()}
   <div class="card"><div class="label">Sobre</div><p class="note">DS Control v${APP_VERSION} • by @guucds<br>Stetsom DS Player (HL 400.4, HL 800.4, CL 800.4, CL 400.4 24V, BOB 400.4 AC, PROC 400.4).</p>
     <button class="btn2" data-do="checkupd" style="width:100%;margin-top:10px">${ic('dn')} Verificar atualização</button></div>
@@ -1892,19 +1902,23 @@ function queueSheet(){
 
 /* ================= TEMA (cor do app) ================= */
 const THEMES=[['Vermelho','#ff2e46','#ff6a3d'],['Laranja','#ff7a1a','#ffb02e'],['Verde','#16c784','#6be3a1'],['Azul','#2f7bff','#29c4ff'],['Roxo','#8a4dff','#d04dff'],['Rosa','#ff3d9a','#ff7ac0'],['Ciano','#12c9d6','#3a8bff']];
-const BT={
-  load(){const c=LS.get('dsp_btn',null);if(c&&/^#[0-9a-f]{6}$/i.test(c.c1))this.apply(c.c1,c.c2)},
-  apply(c1,c2){document.documentElement.style.setProperty('--grad','linear-gradient(135deg,'+c1+' 0%,'+c2+' 100%)')},
-  set(c1,c2){c2=c2||TH.second(c1);LS.set('dsp_btn',{c1,c2});this.apply(c1,c2)},
-  reset(){LS.set('dsp_btn',null);const t=LS.get('dsp_theme',null);t?TH.apply(t.c1,t.c2):TH.apply('#ff2e46','#ff6a3d')},
-  card(){
-    const b=LS.get('dsp_btn',null),cur=(b&&b.c1)||(LS.get('dsp_theme',null)||{}).c1||'#ff2e46';
-    return `<div class="card" id="btncard"><div class="label">Cor dos botões</div>
-      <div class="thm">${THEMES.map(([n,c1,c2])=>`<button class="thm-b ${c1.toLowerCase()===cur.toLowerCase()?'on':''}" data-btn="${c1}|${c2}" style="background:linear-gradient(135deg,${c1},${c2})" aria-label="${n}"><span>${n}</span></button>`).join('')}</div>
-      <div class="sw"><span>Cor personalizada</span><input type="color" id="btncustom" value="${cur}" style="width:54px;height:36px;border:0;background:none;padding:0"></div>
-      <button class="btn2" data-btnreset="1" style="margin-top:8px;width:100%">Voltar à cor do tema</button></div>`;
-  }
+const BGS=[['escuro','Escuro','#08080b'],['preto','Preto','#000'],['azul','Azul noite','#0a1020'],['grafite','Grafite','#1a1c20'],['claro','Claro (sol)','#f4f4f7'],['creme','Creme','#f3ecdd']];
+const BGV={
+ escuro:{},
+ preto:{'--bg':'#000','--bg-soft':'#050507','--surf':'#0d0d10','--surf2':'#15151a','--surf3':'#1d1d24'},
+ azul:{'--bg':'#0a1020','--bg-soft':'#0e1629','--surf':'#131c33','--surf2':'#1a2542','--surf3':'#22304f'},
+ grafite:{'--bg':'#1a1c20','--bg-soft':'#202328','--surf':'#272a30','--surf2':'#2f333a','--surf3':'#383c44'},
+ claro:{'--bg':'#f4f4f7','--bg-soft':'#ffffff','--surf':'#ffffff','--surf2':'#eceef3','--surf3':'#e0e3ea','--line':'#00000016','--line2':'#00000026','--txt':'#14141a','--sub':'#4a4d5e','--dim':'#7b7e8f','--sh':'0 10px 30px -14px #0004','--sh2':'0 18px 50px -22px #0005'},
+ creme:{'--bg':'#f3ecdd','--bg-soft':'#faf5ea','--surf':'#fbf7ee','--surf2':'#ebe3d0','--surf3':'#e0d6bf','--line':'#00000016','--line2':'#00000026','--txt':'#241d12','--sub':'#5b523f','--dim':'#8a806a','--sh':'0 10px 30px -14px #0004','--sh2':'0 18px 50px -22px #0005'}
 };
+const BG={
+  cur(){return LS.get('dsp_bg','escuro')},
+  apply(id){const st=document.documentElement.style;const all=new Set(Object.values(BGV).flatMap(o=>Object.keys(o)));all.forEach(k=>st.removeProperty(k));const v=BGV[id]||{};Object.entries(v).forEach(([k,x])=>st.setProperty(k,x));
+    const light=id==='claro'||id==='creme';document.documentElement.classList.toggle('lightbg',light);document.documentElement.style.colorScheme=light?'light':'dark'},
+  load(){this.apply(this.cur())},
+  set(id){LS.set('dsp_bg',id);this.apply(id)}
+};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bg]');if(!b)return;BG.set(b.dataset.bg);renderKeep()});
 const TH={
   hex2rgb(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]},
   mix(h,w){const[r,g,b]=this.hex2rgb(h);const m=x=>Math.round(x+(255-x)*w).toString(16).padStart(2,'0');return'#'+m(r)+m(g)+m(b)},
@@ -1920,27 +1934,28 @@ const TH={
     st.setProperty('--at1',this.mix(c1,.6));st.setProperty('--at2',this.mix(c1,.42));
   },
   load(){const t=LS.get('dsp_theme',null);if(t&&/^#[0-9a-f]{6}$/i.test(t.c1))this.apply(t.c1,t.c2)},
-  set(c1,c2){c2=c2||this.second(c1);LS.set('dsp_theme',{c1,c2});this.apply(c1,c2);BT.load()},
+  set(c1,c2){c2=c2||this.second(c1);LS.set('dsp_theme',{c1,c2});this.apply(c1,c2)},
   reset(){LS.set('dsp_theme',null);this.apply('#ff2e46','#ff6a3d')},
   card(){
-    const cur=(LS.get('dsp_theme',null)||{}).c1||'#ff2e46';
-    return `<div class="card" id="themecard"><div class="label">Cor do app</div>
-      <div class="thm">${THEMES.map(([n,c1,c2])=>`<button class="thm-b ${c1.toLowerCase()===cur.toLowerCase()?'on':''}" data-thm="${c1}|${c2}" style="background:linear-gradient(135deg,${c1},${c2})" aria-label="${n}"><span>${n}</span></button>`).join('')}</div>
-      <div class="sw"><span>Cor personalizada</span><input type="color" id="thmcustom" value="${cur}" style="width:54px;height:36px;border:0;background:none;padding:0"></div></div>`;
+    const cur=(LS.get('dsp_theme',null)||{}).c1||'#ff2e46',bg=BG.cur();
+    return `<div class="card" id="themecard"><div class="label">Aparência</div>
+      <div class="note" style="margin:2px 0 6px">Cor do app e dos botões</div>
+      <div class="dots">${THEMES.map(([n,c1,c2])=>`<button class="dot ${c1.toLowerCase()===cur.toLowerCase()?'on':''}" data-thm="${c1}|${c2}" style="background:linear-gradient(135deg,${c1},${c2})" aria-label="${n}"></button>`).join('')}<input type="color" id="thmcustom" value="${cur}" class="dotc" aria-label="Outra cor"></div>
+      <div class="note" style="margin:10px 0 6px">Fundo</div>
+      <div class="bgs">${BGS.map(([id,n,c])=>`<button class="bgb ${id===bg?'on':''}" data-bg="${id}"><i style="background:${c}"></i>${n}</button>`).join('')}</div></div>`;
   }
 };
-TH.load();BT.load();
+TH.load();BG.load();
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-thm]');if(!b)return;const[c1,c2]=b.dataset.thm.split('|');TH.set(c1,c2);renderKeep()});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-btn],[data-btnreset]');if(!b)return;if(b.dataset.btnreset){BT.reset()}else{const[c1,c2]=b.dataset.btn.split('|');BT.set(c1,c2)}renderKeep()});
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='btncustom'){BT.set(t.value);renderKeep();return}if(t&&t.id==='thmcustom'){TH.set(t.value);renderKeep()}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='thmcustom'){TH.set(t.value);renderKeep()}});
 
 /* ================= VOLTÍMETRO =================
    O aparelho manda sozinho um sinal "PZ" (>=15 bytes). Bytes 4 e 5 = tensão x 100 (ex.: 1205 = 12,05 V).
    Cor: verde = carga máxima (fonte/alternador carregando) | amarelo = flutuação da bateria | vermelho = carga baixa. */
 const VM={
-  cfg:null,v:null,s:null,min:null,max:null,at:0,hist:[],lastHist:0,lastPaint:0,lowSince:0,lowLast:0,dropOn:false,muteUntil:0,ac:null,demoT:null,
-  def(sys){const k=sys===24?2:1,r=x=>Math.round(x*k*10)/10;return{show:1,sys:sys||12,okV:r(13),lowV:r(12.0),alert:1,alertV:r(11.8),drop:1,dropV:r(0.8),sound:1,vib:1}},
-  load(){this.cfg=Object.assign(this.def(12),LS.get('dsp_vm',{}))},
+  cfg:null,adv:false,v:null,s:null,min:null,max:null,at:0,hist:[],lastHist:0,lastPaint:0,lowSince:0,lowLast:0,dropOn:false,muteUntil:0,ac:null,demoT:null,
+  def(sys){const k=sys===24?2:1,r=x=>Math.round(x*k*10)/10;return{show:1,sys:12,okV:r(13),lowV:r(12.0),alert:1,alertV:r(11.8),drop:1,dropV:r(0.8),sound:0,vib:1}},
+  load(){this.cfg=Object.assign(this.def(12),LS.get('dsp_vm',{}));this.cfg.sys=12;if(!this.cfg.snd2){this.cfg.sound=0;this.cfg.snd2=1;this.save()}},
   save(){LS.set('dsp_vm',this.cfg)},
   fresh(){return this.v!=null&&Date.now()-this.at<8000},
   color(v){return v>=this.cfg.okV?'g':v>=this.cfg.lowV?'y':'r'},
@@ -2024,16 +2039,14 @@ const VM={
     const num=(k,l)=>`<div class="sw"><span>${l}</span><span style="display:flex;align-items:center;gap:6px"><input type="number" inputmode="decimal" step="0.1" value="${c[k]}" data-vmset="${k}" class="vm-in"> V</span></div>`;
     return `<div class="card" id="vmcard"><div class="label"><span>Voltímetro</span><span class="pill ${this.fresh()?'ok':'warn'}">${this.fresh()?this.v.toFixed(1).replace('.',',')+' V':'sem leitura'}</span></div>
       <div class="sw"><span>Mostrar no topo</span>${tg('show')}</div>
-      <div class="sw"><span>Sistema</span><div class="seg" style="width:150px"><button class="${c.sys===12?'on':''}" data-vmsys="12">12 V</button><button class="${c.sys===24?'on':''}" data-vmsys="24">24 V</button></div></div>
-      ${num('okV','Verde a partir de')}${num('lowV','Vermelho abaixo de')}
       <div class="sw"><span>Alerta de tensão baixa</span>${tg('alert')}</div>
-      ${c.alert?num('alertV','Avisar abaixo de'):''}
       <div class="sw"><span>Alerta de queda (fonte desligada)</span>${tg('drop')}</div>
-      ${c.drop?num('dropV','Avisar se cair mais de'):''}
-      <div class="sw"><span>Som do alerta</span>${tg('sound')}</div>
+      <div class="sw"><span>Som do alerta <small style="color:var(--dim)">(sai no Bluetooth)</small></span>${tg('sound')}</div>
       <div class="sw"><span>Vibrar no alerta</span>${tg('vib')}</div>
+      <button class="note" data-vmdo="adv" style="display:block;width:100%;text-align:left;padding:10px 0 2px;color:var(--sub);font-weight:700">${VM.adv?'▾ Limites de tensão':'▸ Limites de tensão'}</button>
+      ${VM.adv?`${num('okV','Verde a partir de')}${num('lowV','Vermelho abaixo de')}${c.alert?num('alertV','Avisar abaixo de'):''}${c.drop?num('dropV','Avisar se cair mais de'):''}`:''}
       <div class="row2" style="margin-top:12px"><button class="btn2" data-vmdo="test">Testar alerta</button><button class="btn2" data-vmdo="reset">Zerar mín/máx</button></div>
-      <p class="note" style="margin-top:10px">Os alertas funcionam com o app aberto e a tela ligada.</p></div>`;
+      <p class="note" style="margin-top:8px">Os alertas funcionam com o app aberto e a tela ligada.</p></div>`;
   },
   demoStart(){this.demoStop();let n=0;this.demoT=setInterval(()=>{n++;const c=n%120;this.put(c<30?13.6+Math.sin(n/3)*0.05:Math.max(11.4,13.6-(c-30)*0.04))},1000)},
   demoStop(){if(this.demoT){clearInterval(this.demoT);this.demoT=null}this.v=null;this.s=null;this.min=this.max=null;this.hist=[];this.hideBanner()}
@@ -2046,6 +2059,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.vmtgl){const k=t.dataset.vmtgl;VM.cfg[k]=VM.cfg[k]?0:1;VM.save();VM.paint();renderKeep();return}
   if(t.dataset.vmsys){const s=+t.dataset.vmsys;if(s!==VM.cfg.sys){const keep={show:VM.cfg.show,alert:VM.cfg.alert,drop:VM.cfg.drop,sound:VM.cfg.sound,vib:VM.cfg.vib};VM.cfg=Object.assign(VM.def(s),keep);VM.save();VM.paint();renderKeep();toast('Limites ajustados para '+s+' V')}return}
   if(t.dataset.vmdo==='test'){VM.alert('Teste de alerta','É assim que o aviso vai aparecer.','test');setTimeout(()=>{if(VM.bannerKind==='test')VM.hideBanner()},8000)}
+  if(t.dataset.vmdo==='adv'){VM.adv=!VM.adv;renderKeep();return}
   if(t.dataset.vmdo==='reset'){VM.reset();toast('Mínima e máxima zeradas');renderKeep()}
 });
 document.addEventListener('change',e=>{
